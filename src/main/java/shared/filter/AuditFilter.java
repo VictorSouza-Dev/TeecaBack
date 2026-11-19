@@ -4,7 +4,6 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.ext.Provider;
-import model.entity.AuditLog;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.time.LocalDateTime;
@@ -34,14 +33,14 @@ public class AuditFilter implements ContainerRequestFilter {
             return;
         }
 
-        AuditLog log = new AuditLog();
-        log.timestamp = LocalDateTime.now();
-        log.httpMethod = method;
-        log.action = traduzirAcao(method, path);
-        log.userEmail = extractUserEmail();
-        log.ipAddress = extractIp(requestContext);
-
-        log.details = "Rota acessada: " + path;
+//        AuditLog log = new AuditLog();
+//        log.timestamp = LocalDateTime.now();
+//        log.httpMethod = method;
+//        log.action = traduzirAcao(method, path);
+//        log.userEmail = extractUserEmail();
+//        log.ipAddress = extractIp(requestContext);
+//
+//        log.details = "Rota acessada: " + path;
 
         try {
             //auditBO.save(log);

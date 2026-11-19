@@ -2,12 +2,12 @@ package model.dto.response.dashboard;
 
 import lombok.Builder;
 import lombok.Data;
-import model.dto.response.item.ResponseShortItemJson;
+import model.dto.response.item.ResponseShortProductJson;
 
 import java.util.List;
 
 @Data
 @Builder
 public class ResponseDashboardJson {
-    List<ResponseShortItemJson> itens;
+    List<ResponseShortProductJson> products;
 }

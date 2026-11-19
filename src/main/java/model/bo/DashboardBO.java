@@ -2,21 +2,21 @@ package model.bo;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import model.dao.ItemDAO;
+import model.dao.ProductDao;
 import model.dto.response.dashboard.ResponseDashboardJson;
-import model.mapper.ItemMapper;
+import model.mapper.ProductMapper;
 
 @RequestScoped
 public class DashboardBO {
 
     @Inject
-    ItemDAO itemDAO;
+    ProductDao productDao;
     @Inject
-    ItemMapper itemMapper;
+    ProductMapper productMapper;
 
     public ResponseDashboardJson getDashboard(){
-        var itens = itemDAO.findAll().stream()
-                .map(itemMapper::toResponseShort)
+        var itens = productDao.findAll().stream()
+                .map(productMapper::toResponseShort)
                 .toList();
 
         itens.forEach(i -> {
@@ -24,7 +24,7 @@ public class DashboardBO {
         });
 
         return ResponseDashboardJson.builder()
-                .itens(itens)
+                .products(itens)
                 .build();
 
     }

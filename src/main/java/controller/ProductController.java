@@ -13,8 +13,8 @@ import model.dto.response.item.ResponseItemJson;
 import java.util.List;
 import java.util.UUID;
 
-@Path("/item")
-public class ItemController {
+@Path("/product")
+public class ProductController {
 
     @Inject
     ItemBO itemBO;
@@ -32,7 +32,6 @@ public class ItemController {
     }
 
     @GET
-    @Path("/getall")
     public Response listAll() {
         List<ResponseItemJson> items = itemBO.listAll();
         return Response.ok(items).build();

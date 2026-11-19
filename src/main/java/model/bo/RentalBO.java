@@ -3,7 +3,7 @@ package model.bo;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import model.dao.ItemDAO;
+import model.dao.ProductDao;
 import model.dao.RentalDAO;
 import model.dto.request.rental.RequestAddItemJson;
 import model.dto.request.rental.RequestRentalItemJson;
@@ -12,14 +12,13 @@ import model.dto.response.rental.RequestCreateRentalJson;
 import model.dto.response.rental.RequestUpdateRentalJson;
 import model.dto.response.rental.ResponseRentalItemJson;
 import model.dto.response.rental.ResponseRentalJson;
-import model.entity.ItemEntity;
+import model.entity.ProductEntity;
 import model.entity.RentalEntity;
-import model.entity.RentalItemEntity;
+import model.entity.RentalProductEntity;
 import model.entity.enums.Status;
 import shared.exceptions.exceptionsBase.ErrorOnValidationException;
 import shared.exceptions.exceptionsBase.InsufficientStockException;
 import shared.exceptions.exceptionsBase.NotFoundException;
-
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -32,15 +31,15 @@ public class RentalBO {
 
     @Inject
     RentalDAO rentalDAO;
+
     @Inject
     UserBO userBO;
-    @Inject
-    ItemDAO itemDAO;
 
+    @Inject
+    ProductDao productDao;
 
     @Transactional
     public ResponseRentalJson createNewCart(RequestCreateRentalJson request) {
-
         var user = userBO.getUserProfile();
 
         RentalEntity rental = new RentalEntity();
@@ -49,33 +48,34 @@ public class RentalBO {
         rental.setStartDate(request.getStartDate());
         rental.setEndDate(request.getEndDate());
 
-        List<RentalItemEntity> rentalItems = new ArrayList<>();
+        List<RentalProductEntity> rentalItems = new ArrayList<>();
 
-        for (var requestItem : request.getItems()) {
+        if (request.getItems() != null) {
+            for (var requestItem : request.getItems()) {
+                ProductEntity product = productDao.getByUUID(requestItem.getItemPublicId());
 
-            ItemEntity item = itemDAO.getByUUID(requestItem.getItemPublicId());
+                if (product == null) {
+                    throw new NotFoundException("Item não encontrado");
+                }
 
-            if (item == null){
-                throw new NotFoundException("Item não encontrado");
+                if (product.getQuantity() < requestItem.getQuantity()) {
+                    throw new ErrorOnValidationException(List.of("Quantidade insuficiente para o item: " + product.getName()));
+                }
+
+                RentalProductEntity rentalProduct = new RentalProductEntity();
+                rentalProduct.setRental(rental);
+                rentalProduct.setProduct(product);
+                rentalProduct.setQuantity(requestItem.getQuantity());
+                rentalProduct.setPriceAtRental(product.getPrice());
+
+                rentalItems.add(rentalProduct);
+
+                product.setQuantity(product.getQuantity() - requestItem.getQuantity());
+                productDao.update(product);
             }
-
-            if (item.getQuantity() < requestItem.getQuantity()) {
-                throw new ErrorOnValidationException(List.of("Quantidade insuficiente para o item: " + item.getName()));
-            }
-
-            RentalItemEntity rentalItem = new RentalItemEntity();
-            rentalItem.setRental(rental);
-            rentalItem.setItem(item);
-            rentalItem.setQuantity(requestItem.getQuantity());
-            rentalItem.setPriceAtRental(item.getPrice());
-
-            rentalItems.add(rentalItem);
-
-            item.setQuantity(item.getQuantity() - requestItem.getQuantity());
         }
 
-        rental.setItems(rentalItems);
-
+        rental.setProducts(rentalItems);
         rentalDAO.save(rental);
 
         return mapToResponse(rental);
@@ -83,7 +83,6 @@ public class RentalBO {
 
     @Transactional
     public ResponseRentalJson update(UUID publicId, RequestUpdateRentalJson request) {
-
         RentalEntity rental = rentalDAO.getByPublicId(publicId);
 
         if (rental == null) {
@@ -117,33 +116,37 @@ public class RentalBO {
 
         rental.setStartDate(startDate);
         rental.setEndDate(endDate);
-
         rental.setProjectName(request.getProjectName());
 
-        List<RentalItemEntity> rentalItems = new ArrayList<>();
+        List<RentalProductEntity> rentalItems = new ArrayList<>();
 
-        var publicIdItem = request.getItems().stream().findFirst();
+        if (request.getItems() == null || request.getItems().isEmpty()) {
+            throw new ErrorOnValidationException(List.of("Nenhum item informado para o projeto."));
+        }
 
-        ItemEntity item = itemDAO.getByUUID(publicIdItem.get().getItemPublicId());
-        if (item == null) {
+        var firstRequestItem = request.getItems().get(0);
+        ProductEntity product = productDao.getByUUID(firstRequestItem.getItemPublicId());
+
+        if (product == null) {
             throw new NotFoundException("Produto não encontrado");
         }
 
-        if (item.getQuantity() < 1) {
-            throw new ErrorOnValidationException(List.of("Quantidade insuficiente para o item: " + item.getDescription()));
+        if (product.getQuantity() < 1) {
+            throw new ErrorOnValidationException(List.of("Quantidade insuficiente para o item: " + product.getName()));
         }
 
-        RentalItemEntity rentalItem = new RentalItemEntity();
+        RentalProductEntity rentalItem = new RentalProductEntity();
         rentalItem.setRental(rental);
-        rentalItem.setItem(item);
+        rentalItem.setProduct(product);
         rentalItem.setQuantity(1);
-        rentalItem.setPriceAtRental(item.getPrice());
+        rentalItem.setPriceAtRental(product.getPrice());
         rentalItem.setObservation(request.getObservation());
 
         rentalItems.add(rentalItem);
-        rental.setItems(rentalItems);
+        rental.setProducts(rentalItems);
 
-        item.setQuantity(item.getQuantity() - 1);
+        product.setQuantity(product.getQuantity() - 1);
+        productDao.update(product);
 
         rentalDAO.save(rental);
 
@@ -153,39 +156,49 @@ public class RentalBO {
     @Transactional
     public void addItem(UUID publicId, RequestAddItemJson request) {
         var rental = rentalDAO.getByPublicId(publicId);
-        var item = itemDAO.getByUUID(request.getProductId());
+        if (rental == null) {
+            throw new NotFoundException("Carrinho não encontrado.");
+        }
 
-        var itemQuantity = item.getQuantity();
+        var product = productDao.getByUUID(request.getProductId());
+        if (product == null) {
+            throw new NotFoundException("Produto não encontrado.");
+        }
 
-        if(itemQuantity < request.getQuantity()){
+        var currentQuantity = product.getQuantity();
+
+        if (currentQuantity < request.getQuantity()) {
             throw new InsufficientStockException();
         }
 
-        item.setQuantity(itemQuantity - request.getQuantity());
+        product.setQuantity(currentQuantity - request.getQuantity());
 
-
-        var rentalItem = new RentalItemEntity();
-        rentalItem.setItem(item);
+        var rentalItem = new RentalProductEntity();
+        rentalItem.setProduct(product);
         rentalItem.setQuantity(request.getQuantity());
-        rentalItem.setPriceAtRental(item.getPrice());
+        rentalItem.setPriceAtRental(product.getPrice());
         rentalItem.setObservation(request.getObservation());
         rentalItem.setRental(rental);
 
-        rental.getItems().add(rentalItem);
+        if (rental.getProducts() == null) {
+            rental.setProducts(new ArrayList<>());
+        }
+        rental.getProducts().add(rentalItem);
 
-        itemDAO.update(item);
+        productDao.update(product);
         rentalDAO.update(rental);
-
     }
 
     public ResponseRentalJson getByPublicId(UUID publicId) {
-
         RentalEntity rental = rentalDAO.getByPublicId(publicId);
 
-        List<ResponseRentalItemJson> items = rental.getItems()
-                .stream()
-                .map(this::mapRentalItem)
-                .toList();
+        if (rental == null) {
+            throw new NotFoundException("Carrinho não encontrado.");
+        }
+
+        List<ResponseRentalItemJson> items = rental.getProducts() != null
+                ? rental.getProducts().stream().map(this::mapRentalItem).toList()
+                : new ArrayList<>();
 
         int totalItems = items.stream()
                 .mapToInt(ResponseRentalItemJson::getQuantity)
@@ -195,16 +208,7 @@ public class RentalBO {
                 .mapToDouble(i -> i.getPrice() * i.getQuantity())
                 .sum();
 
-        long totalWeeks = 1;
-
-        if (rental.getStartDate() != null && rental.getEndDate() != null) {
-            totalWeeks = ChronoUnit.WEEKS.between(
-                    rental.getStartDate(),
-                    rental.getEndDate());
-
-            if (totalWeeks <= 0)
-                totalWeeks = 1;
-        }
+        int totalWeeks = calculateWeeks(rental.getStartDate(), rental.getEndDate());
 
         return ResponseRentalJson.builder()
                 .publicId(rental.getPublicId())
@@ -213,24 +217,23 @@ public class RentalBO {
                 .endDate(rental.getEndDate())
                 .status(rental.getStatus().name())
                 .totalItems(totalItems)
-                .totalWeeks((int) totalWeeks)
+                .totalWeeks(totalWeeks)
                 .totalPricePerWeek(totalPrice)
                 .items(items)
                 .build();
     }
 
-    private ResponseRentalItemJson mapRentalItem(RentalItemEntity rentalItem) {
-
-        ItemEntity item = rentalItem.getItem();
+    private ResponseRentalItemJson mapRentalItem(RentalProductEntity rentalItem) {
+        ProductEntity product = rentalItem.getProduct();
 
         return ResponseRentalItemJson.builder()
                 .publicId(rentalItem.getPublicId())
-                .productName(item.getName())
-                .imageUrl("/imageitem/" + item.getPublicId())
+                .productName(product.getName())
+                .imageUrl("/imageitem/" + product.getPublicId())
                 .quantity(rentalItem.getQuantity())
                 .price(rentalItem.getPriceAtRental())
-                .category(item.getCategory().name())
-                .size(item.getSize())
+                //.category(product.getCategory() != null ? product.getCategory().name() : null)
+                .size(product.getSize())
                 .observation(rentalItem.getObservation())
                 .build();
     }
@@ -254,7 +257,7 @@ public class RentalBO {
         rental.setStartDate(startDate);
         rental.setEndDate(endDate);
         rental.setProjectName(request.getProjectName());
-        rental.setItems(new ArrayList<>());
+        rental.setProducts(new ArrayList<>());
 
         rentalDAO.save(rental);
 
@@ -276,38 +279,27 @@ public class RentalBO {
     }
 
     private ResponseRentalJson mapToResponse(RentalEntity rental) {
-
         int totalItems = 0;
         double totalPricePerWeek = 0;
         String firstItemImageUrl = "/imageitem/" + rental.getPublicId();
 
-        if (rental.getItems() != null && !rental.getItems().isEmpty()) {
-
-            totalItems = rental.getItems().stream()
-                    .mapToInt(RentalItemEntity::getQuantity)
+        if (rental.getProducts() != null && !rental.getProducts().isEmpty()) {
+            totalItems = rental.getProducts().stream()
+                    .mapToInt(RentalProductEntity::getQuantity)
                     .sum();
 
-            totalPricePerWeek = rental.getItems().stream()
+            totalPricePerWeek = rental.getProducts().stream()
                     .mapToDouble(item -> item.getQuantity() * item.getPriceAtRental())
                     .sum();
 
-            var firstItem = rental.getItems().get(0);
-            var item = firstItem.getItem();
-            if(item != null) {
-                firstItemImageUrl = "/imageitem/" + item.getPublicId();
+            var firstItem = rental.getProducts().get(0);
+            var product = firstItem.getProduct();
+            if (product != null) {
+                firstItemImageUrl = "/imageitem/" + product.getPublicId();
             }
         }
 
-        int totalWeeks = 1;
-
-        if (rental.getStartDate() != null && rental.getEndDate() != null) {
-
-            long days = ChronoUnit.DAYS.between(
-                    rental.getStartDate(),
-                    rental.getEndDate());
-
-            totalWeeks = Math.max(1, (int) Math.ceil(days / 7.0));
-        }
+        int totalWeeks = calculateWeeks(rental.getStartDate(), rental.getEndDate());
 
         return ResponseRentalJson.builder()
                 .publicId(rental.getPublicId())
@@ -320,11 +312,20 @@ public class RentalBO {
                 .build();
     }
 
+    private int calculateWeeks(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null) {
+            long days = ChronoUnit.DAYS.between(startDate, endDate);
+            return Math.max(1, (int) Math.ceil(days / 7.0));
+        }
+        return 1;
+    }
+
     private void validate(RequestRentalJson request) {
         var errors = new ArrayList<String>();
 
         if (request == null) {
             errors.add("Requisição inválida");
+            throw new ErrorOnValidationException(errors);
         }
 
         if (request.getStartDate() == null) {
@@ -343,19 +344,19 @@ public class RentalBO {
 
         if (request.getItems() == null || request.getItems().isEmpty()) {
             errors.add("A locação deve possuir pelo menos um item");
+        } else {
+            for (RequestRentalItemJson item : request.getItems()) {
+                if (item.getItemPublicId() == null) {
+                    errors.add("O identificador do item é obrigatório");
+                }
+
+                if (item.getQuantity() <= 0) {
+                    errors.add("A quantidade do item deve ser maior que zero");
+                }
+            }
         }
 
-        for (RequestRentalItemJson item : request.getItems()) {
-
-            if (item.getItemPublicId() == null) {
-                errors.add("O identificador do item é obrigatório");
-            }
-
-            if (item.getQuantity() <= 0) {
-                errors.add("A quantidade do item deve ser maior que zero");
-            }
-        }
-        if(!errors.isEmpty()){
+        if (!errors.isEmpty()) {
             throw new ErrorOnValidationException(errors);
         }
     }

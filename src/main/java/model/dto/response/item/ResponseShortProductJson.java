@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Data
 @Builder
-public class ResponseShortItemJson {
+public class ResponseShortProductJson {
     private UUID publicId;
     private String name;
     private String imageUrl;

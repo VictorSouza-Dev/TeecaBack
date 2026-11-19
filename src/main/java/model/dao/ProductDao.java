@@ -3,44 +3,44 @@ package model.dao;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import model.entity.ItemEntity;
+import model.entity.ProductEntity;
 
 import java.util.List;
 import java.util.UUID;
 
 @ApplicationScoped
-public class ItemDAO {
+public class ProductDao {
 
     @PersistenceContext
     private EntityManager em;
 
-    public void save(ItemEntity item) {
+    public void save(ProductEntity item) {
         em.persist(item);
     }
 
-    public ItemEntity findById(Long id) {
-        return em.find(ItemEntity.class, id);
+    public ProductEntity findById(Long id) {
+        return em.find(ProductEntity.class, id);
     }
 
-    public List<ItemEntity> findAll() {
-        return em.createQuery("SELECT i FROM ItemEntity i", ItemEntity.class)
+    public List<ProductEntity> findAll() {
+        return em.createQuery("SELECT i FROM ProductEntity i", ProductEntity.class)
                 .getResultList();
     }
 
-    public ItemEntity getByUUID(UUID publicId) {
+    public ProductEntity getByUUID(UUID publicId) {
 
-        return em.createQuery("SELECT i FROM ItemEntity i WHERE i.publicId = :publicId", ItemEntity.class)
+        return em.createQuery("SELECT i FROM ProductEntity i WHERE i.publicId = :publicId", ProductEntity.class)
             .setParameter("publicId", publicId)
             .getResultStream()
                 .findFirst()
                 .orElse(null);
     }
 
-    public void update(ItemEntity item) {
+    public void update(ProductEntity item) {
         em.merge(item);
     }
 
-    public void delete(ItemEntity item) {
+    public void delete(ProductEntity item) {
         if (!em.contains(item)) {
             item = em.merge(item);
         }
