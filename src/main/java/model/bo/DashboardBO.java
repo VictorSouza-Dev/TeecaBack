@@ -2,7 +2,7 @@ package model.bo;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
-import model.dao.ProductDao;
+import model.dao.ProductDAO;
 import model.dto.response.dashboard.ResponseDashboardJson;
 import model.mapper.ProductMapper;
 
@@ -10,7 +10,7 @@ import model.mapper.ProductMapper;
 public class DashboardBO {
 
     @Inject
-    ProductDao productDao;
+    ProductDAO productDao;
     @Inject
     ProductMapper productMapper;
 

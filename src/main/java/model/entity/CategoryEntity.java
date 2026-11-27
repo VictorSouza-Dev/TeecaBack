@@ -10,12 +10,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "tbcategory")
+@Table(
+        name = "tbcategory",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_name", columnNames = "name")
+        }
+)
 @Getter @Setter
 @NoArgsConstructor
 public class CategoryEntity extends BaseEntity {
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String name;
 
     @ManyToMany(mappedBy = "categories")

@@ -3,13 +3,15 @@ package model.dao;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import model.entity.CategoryEntity;
 import model.entity.ProductEntity;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class ProductDao {
+public class ProductDAO {
 
     @PersistenceContext
     private EntityManager em;
@@ -27,13 +29,13 @@ public class ProductDao {
                 .getResultList();
     }
 
-    public ProductEntity getByUUID(UUID publicId) {
-
-        return em.createQuery("SELECT i FROM ProductEntity i WHERE i.publicId = :publicId", ProductEntity.class)
-            .setParameter("publicId", publicId)
-            .getResultStream()
-                .findFirst()
-                .orElse(null);
+    public Optional<ProductEntity> findByPublicId(UUID publicId) {
+        return em.createQuery("SELECT p FROM ProductEntity p WHERE p.publicId = :publicId",
+                ProductEntity.class
+                )
+                .setParameter("publicId", publicId)
+                .getResultStream()
+                .findFirst();
     }
 
     public void update(ProductEntity item) {
@@ -45,5 +47,14 @@ public class ProductDao {
             item = em.merge(item);
         }
         em.remove(item);
+    }
+
+    public List<ProductEntity> findByPublicIds(List<UUID> publicIds){
+        return em.createQuery("""
+            SELECT p FROM ProductEntity p
+            WHERE p.publicId IN :publicIds
+        """, ProductEntity.class)
+                .setParameter("publicIds", publicIds)
+                .getResultList();
     }
 }

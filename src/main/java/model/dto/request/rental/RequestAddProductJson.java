@@ -5,8 +5,8 @@ import lombok.Data;
 import java.util.UUID;
 
 @Data
-public class RequestRentalItemJson {
-    private UUID itemPublicId;
+public class RequestAddProductJson {
+    private UUID productId;
     private int quantity;
     private String observation;
 }

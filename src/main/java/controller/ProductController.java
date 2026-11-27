@@ -6,9 +6,9 @@ import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import model.bo.ItemBO;
-import model.dto.request.item.RequestItemJson;
-import model.dto.response.item.ResponseItemJson;
+import model.bo.ProductBO;
+import model.dto.request.product.RequestProductJson;
+import model.dto.response.product.ResponseProductJson;
 
 import java.util.List;
 import java.util.UUID;
@@ -17,7 +17,7 @@ import java.util.UUID;
 public class ProductController {
 
     @Inject
-    ItemBO itemBO;
+    ProductBO itemBO;
 
 
     @POST
@@ -25,22 +25,23 @@ public class ProductController {
     @Produces(MediaType.APPLICATION_JSON)
     //@RolesAllowed("admin")
     public Response add(
-            @BeanParam @Valid RequestItemJson request
+            @BeanParam @Valid RequestProductJson request
     ) {
         var response = itemBO.add(request);
         return Response.status(Response.Status.CREATED).entity(response).build();
     }
 
     @GET
+    @Produces(MediaType.APPLICATION_JSON)
     public Response listAll() {
-        List<ResponseItemJson> items = itemBO.listAll();
+        List<ResponseProductJson> items = itemBO.findAll();
         return Response.ok(items).build();
     }
 
     @GET
     @Path("/{id}")
-    public Response findById(@PathParam("id") Long id) {
-        ResponseItemJson item = itemBO.findById(id);
+    public Response findById(@PathParam("id") UUID id) {
+        ResponseProductJson item = itemBO.findByPublicId(id);
         return Response.ok(item).build();
     }
 
@@ -48,12 +49,12 @@ public class ProductController {
     @Path("/{id}")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Response update(
-            @PathParam("id") Long id,
-            @BeanParam @Valid RequestItemJson request
+            @PathParam("id") UUID id,
+            @BeanParam @Valid RequestProductJson request
     ) {
 
-        ResponseItemJson updatedItem = itemBO.update(id, request);
-        return Response.ok(updatedItem).build();
+        var response = itemBO.update(id, request);
+        return Response.ok(response).build();
     }
 
     @DELETE

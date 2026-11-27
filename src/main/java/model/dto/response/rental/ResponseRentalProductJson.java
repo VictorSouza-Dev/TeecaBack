@@ -1,6 +1,7 @@
 package model.dto.response.rental;
 
 
+import jdk.jfr.Category;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,20 +13,13 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ResponseRentalItemJson {
+public class ResponseRentalProductJson {
     private UUID publicId;
-
     private String productName;
-
     private String imageUrl;
-
     private Integer quantity;
-
     private Double price;
-
-    private String category;
-
+    private Category category;
     private String size;
-
     private String observation;
 }

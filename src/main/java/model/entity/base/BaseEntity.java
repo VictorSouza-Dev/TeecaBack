@@ -1,31 +1,57 @@
+
 package model.entity.base;
 
 import jakarta.persistence.*;
+import lombok.Getter;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @MappedSuperclass
+@Getter
 public abstract class BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
-    @Column(name = "public_id", nullable = false, unique = true, updatable = false)
+    @Column(
+            name = "public_id",
+            nullable = false,
+            unique = true,
+            updatable = false
+    )
     private UUID publicId;
 
+    @Column(
+            name = "created_at",
+            nullable = false,
+            updatable = false
+    )
+    private Instant createdAt;
+
+    @Column(
+            name = "updated_at"
+    )
+    private Instant updatedAt;
+
     @PrePersist
-    private void generatePublicId() {
-        if (this.publicId == null) {
-            this.publicId = UUID.randomUUID();
+    private void onCreate() {
+        if (publicId == null) {
+            publicId = UUID.randomUUID();
         }
+
+        Instant now = Instant.now();
+
+        if (createdAt == null) {
+            createdAt = now;
+        }
+
+        updatedAt = now;
     }
 
-    public long getId() {
-        return id;
-    }
-
-    public UUID getPublicId() {
-        return publicId;
+    @PreUpdate
+    private void onUpdate() {
+        updatedAt = Instant.now();
     }
 }

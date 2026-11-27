@@ -38,11 +38,11 @@ public class UserDAO {
     }
 
 
-    public UserEntity getByUUID(UUID id) {
-        String query = "SELECT u FROM UserEntity u WHERE u.userIdentifier = :id";
+    public UserEntity getByUUID(UUID publicId) {
+        String query = "SELECT u FROM UserEntity u WHERE u.publicId = :publicId";
 
         return em.createQuery(query, UserEntity.class)
-                .setParameter("id", id)
+                .setParameter("publicId", publicId)
                 .getResultStream()
                 .findFirst()
                 .orElse(null);

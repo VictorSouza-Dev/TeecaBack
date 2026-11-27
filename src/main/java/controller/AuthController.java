@@ -24,7 +24,7 @@ public class AuthController {
         NewCookie cookie = new NewCookie.Builder("access_token")
                 .value(result.tokens().getAccessToken())
                 .httpOnly(true)
-                .secure(true)
+                .secure(false)
                 .sameSite(NewCookie.SameSite.STRICT)
                 .path("/")
                 .maxAge(3600)
@@ -43,7 +43,7 @@ public class AuthController {
                 .path("/")
                 .maxAge(0)
                 .httpOnly(true)
-                .secure(true)
+                .secure(false)
                 .build();
 
         return Response.ok()

@@ -1,4 +1,4 @@
-package model.dto.response.item;
+package model.dto.response.product;
 
 import lombok.Builder;
 import lombok.Data;

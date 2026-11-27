@@ -19,5 +19,5 @@ public class RequestRentalJson {
     private LocalDate endDate;
 
     @NotEmpty(message = "A locação precisa ter pelo menos um item.")
-    private List<RequestRentalItemJson> items;
+    private List<RequestRentalProductJson> items;
 }

@@ -7,6 +7,8 @@ import jakarta.ws.rs.ext.Provider;
 import shared.ResponseErrorJson;
 import shared.exceptions.exceptionsBase.ExceptionBaseProject;
 
+import java.util.logging.Logger;
+
 @Provider
 public class ProjectExceptionFilter implements ExceptionMapper<ExceptionBaseProject> {
     @Override

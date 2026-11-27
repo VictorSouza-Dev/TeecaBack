@@ -7,6 +7,7 @@ import jakarta.transaction.Transactional;
 import model.entity.RentalEntity;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @RequestScoped
@@ -34,8 +35,8 @@ public class RentalDAO {
             return em.createQuery("""
                 SELECT DISTINCT r
                 FROM RentalEntity r
-                LEFT JOIN FETCH r.items ri
-                LEFT JOIN FETCH ri.item
+                LEFT JOIN FETCH r.products ri
+                LEFT JOIN FETCH ri.product
                 WHERE r.publicId = :publicId
                 """, RentalEntity.class)
                     .setParameter("publicId", publicId)
@@ -49,12 +50,12 @@ public class RentalDAO {
 
     public List<RentalEntity> findCartsByUserPublicId(UUID userPublicId) {
         return em.createQuery("""
-                SELECT DISTINCT r
-                FROM RentalEntity r
-                LEFT JOIN FETCH r.items ri
-                LEFT JOIN FETCH ri.item
-                WHERE r.user.userIdentifier = :userPublicId
-                """, RentalEntity.class)
+            SELECT DISTINCT r
+            FROM RentalEntity r
+            LEFT JOIN FETCH r.products p
+            LEFT JOIN FETCH p.product
+            WHERE r.user.publicId = :userPublicId
+            """, RentalEntity.class)
                 .setParameter("userPublicId", userPublicId)
                 .getResultList();
     }

@@ -1,13 +1,15 @@
-package model.dto.request.item;
+package model.dto.request.product;
 
 import lombok.Data;
-import model.entity.enums.Category;
+import model.entity.CategoryEntity;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 import shared.handler.validation.ValidImage;
 
+import java.util.UUID;
+
 @Data
-public class RequestItemJson {
+public class RequestProductJson {
 
  @RestForm
  public String name;
@@ -25,7 +27,7 @@ public class RequestItemJson {
  public Integer quantity;
 
  @RestForm
- public Category category;
+ public UUID categoryId;
 
  @RestForm
  public String sku;

@@ -19,5 +19,5 @@ public class ResponseRentalJson {
     private double totalPricePerWeek;
     private String firstItemImageUrl;
     private String status;
-    private List<ResponseRentalItemJson> items;
+    private List<ResponseRentalProductJson> items;
 }

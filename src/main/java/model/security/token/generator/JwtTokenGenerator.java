@@ -13,7 +13,7 @@ public class JwtTokenGenerator {
                 .issuer("meu-sistema")
                 .upn(user.getEmail() != null ? user.getEmail() : "victor@email.com")
                 .groups(roleParam)
-                .claim("uuid", user.getUserIdentifier().toString())
+                .claim("uuid", user.getPublicId().toString())
                 .expiresIn(3600)
                 .sign();
     }

@@ -5,7 +5,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.Response;
-import model.bo.ItemBO;
+import model.bo.ProductBO;
 
 import java.util.UUID;
 
@@ -13,7 +13,7 @@ import java.util.UUID;
 public class ImageItemController {
 
     @Inject
-    ItemBO itemBO;
+    ProductBO itemBO;
 
     @GET
     @Path("/{id}")
@@ -22,8 +22,8 @@ public class ImageItemController {
     ) {
         var response = itemBO.getImage(id);
 
-        return Response.ok(response.getImageData())
-                .type(response.getMimeType())
+        return Response.ok(response.file())
+                .type(response.mimeType())
                 .build();
     }
 }
