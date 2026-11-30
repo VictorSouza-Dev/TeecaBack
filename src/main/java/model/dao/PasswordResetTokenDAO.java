@@ -19,7 +19,6 @@ public class PasswordResetTokenDAO {
         em.persist(token);
     }
 
-    /** Trava o token: o mesmo link não pode ser usado por duas requisições simultâneas. */
     public Optional<PasswordResetTokenEntity> findByHashForUpdate(String tokenHash) {
         return em.createQuery(
                         "SELECT t FROM PasswordResetTokenEntity t WHERE t.tokenHash = :hash",
@@ -40,7 +39,6 @@ public class PasswordResetTokenDAO {
                 .getSingleResult() > 0;
     }
 
-    /** Invalida todos os links ainda não usados do usuário. */
     public void invalidateByUserId(long userId) {
         em.createQuery("""
                     UPDATE PasswordResetTokenEntity t SET t.usedAt = :now

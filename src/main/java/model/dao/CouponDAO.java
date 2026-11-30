@@ -15,7 +15,6 @@ import java.util.UUID;
 @ApplicationScoped
 public class CouponDAO {
 
-    /** Pedidos nestes status ocupam um uso do cupom; cancelados e estornados o devolvem. */
     private static final List<OrderStatus> USING = List.of(OrderStatus.AGUARDANDO_PAGAMENTO, OrderStatus.PAGO);
 
     @PersistenceContext
@@ -44,10 +43,6 @@ public class CouponDAO {
         return byCode(code).getResultStream().findFirst();
     }
 
-    /**
-     * Trava o cupom até o fim da transação, para que o limite de usos não seja ultrapassado por
-     * compras simultâneas.
-     */
     public Optional<CouponEntity> findByCodeForUpdate(String code) {
         return byCode(code).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultStream().findFirst();
     }
@@ -80,7 +75,6 @@ public class CouponDAO {
                 .getSingleResult();
     }
 
-    /** Todos os pedidos que citam o cupom, em qualquer status. */
     public long countOrders(long couponId) {
         return em.createQuery("SELECT COUNT(o) FROM OrderEntity o WHERE o.coupon.id = :couponId", Long.class)
                 .setParameter("couponId", couponId)

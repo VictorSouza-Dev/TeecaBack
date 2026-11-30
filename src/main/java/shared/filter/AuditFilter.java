@@ -4,6 +4,7 @@ import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.quarkus.vertx.http.runtime.filters.Filters;
 import io.quarkus.vertx.http.runtime.security.QuarkusHttpUser;
 import io.vertx.core.http.HttpMethod;
+import io.vertx.core.http.HttpHeaders;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.event.Event;
@@ -22,16 +23,6 @@ import org.jboss.logging.Logger;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Auditoria automática de todas as requisições HTTP. Trabalha em duas camadas:
- * <ol>
- *   <li>Um filtro do Vert.x, que roda antes da autenticação e só publica o registro quando a
- *       resposta termina. Assim o status é o realmente enviado, inclusive em respostas que nunca
- *       chegam ao JAX-RS (token inválido, rota inexistente).</li>
- *   <li>Um {@link ContainerResponseFilter}, que anota qual controller e método atenderam.</li>
- * </ol>
- * A gravação é feita de forma assíncrona por {@link model.bo.AuditLogBO}.
- */
 @Provider
 public class AuditFilter implements ContainerResponseFilter {
 
@@ -39,15 +30,11 @@ public class AuditFilter implements ContainerResponseFilter {
 
     private static final String HANDLER_KEY = "teca.audit.handler";
 
-    /** A consulta da própria auditoria não gera novos registros. */
     private static final String AUDIT_PATH = "/admin/audit-logs";
-    /** Endpoints internos do Quarkus (OpenAPI, Dev UI), que não são da aplicação. */
     private static final String NON_APPLICATION_PREFIX = "/q/";
 
-    /** Maior que o dos filtros de CORS e de autenticação do Quarkus, para rodar antes deles. */
     private static final int PRIORITY = 1000;
 
-    /** Convenção (nginx) para o cliente que desconectou antes de receber qualquer resposta. */
     private static final int CLIENT_CLOSED_REQUEST = 499;
 
     private record Handler(String controller, String methodName) {
@@ -89,7 +76,6 @@ public class AuditFilter implements ContainerResponseFilter {
     }
 
     private static boolean isAudited(HttpServerRequest request, String path) {
-        // O preflight de CORS é disparado pelo navegador, não é uma ação do usuário
         var preflight = HttpMethod.OPTIONS.equals(request.method())
                 && request.getHeader("Access-Control-Request-Method") != null;
 
@@ -99,7 +85,6 @@ public class AuditFilter implements ContainerResponseFilter {
                 && !path.startsWith(NON_APPLICATION_PREFIX);
     }
 
-    /** Nunca propaga erros: a auditoria não pode derrubar a requisição, mas toda falha é registrada em log. */
     private void publish(RoutingContext context, String endpoint, Instant accessedAt, boolean completed) {
         var httpMethod = context.request().method().name();
 
@@ -108,6 +93,8 @@ public class AuditFilter implements ContainerResponseFilter {
             var status = !completed && !response.headWritten() ? CLIENT_CLOSED_REQUEST : response.getStatusCode();
             Handler handler = context.get(HANDLER_KEY);
 
+            var request = context.request();
+
             var access = new AccessEvent(
                     authenticatedUserId(context),
                     httpMethod,
@@ -115,10 +102,13 @@ public class AuditFilter implements ContainerResponseFilter {
                     handler == null ? null : handler.methodName(),
                     endpoint,
                     status,
-                    accessedAt
+                    accessedAt,
+                    clientIp(request),
+                    AuditSanitizer.queryString(request.query()),
+                    AuditSanitizer.headers(request.headers()),
+                    payload(context)
             );
 
-            // A stack trace de uma falha assíncrona já é registrada pelo Quarkus; aqui fica o contexto
             accesses.fireAsync(access).whenComplete((ignored, failure) -> {
                 if (failure != null)
                     LOG.errorf("Auditoria não gravada: %s %s (status %d)", httpMethod, endpoint, status);
@@ -129,10 +119,46 @@ public class AuditFilter implements ContainerResponseFilter {
     }
 
     /**
-     * Identificador público do usuário autenticado, lido da identidade que o Quarkus já validou
-     * (assinatura e validade do token, e conta ativa em {@code ActiveUserAugmentor}).
-     * Nulo para acessos anônimos ou com token recusado.
+     * IP de quem abriu a conexão. Headers como X-Forwarded-For só são considerados quando o Quarkus
+     * está configurado para isso (quarkus.http.proxy.*), e então o Vert.x já os aplica aqui;
+     * o valor enviado pelo cliente nunca é lido diretamente.
      */
+    private static String clientIp(HttpServerRequest request) {
+        var address = request.remoteAddress();
+
+        return address == null ? null : address.hostAddress();
+    }
+
+    private static String payload(RoutingContext context) {
+        AuditPayloadInterceptor.CapturedPayload captured = context.get(AuditPayloadInterceptor.PAYLOAD_KEY);
+
+        if (captured != null) {
+            return AuditSanitizer.payload(
+                    captured.body(), captured.totalBytes(), captured.overflow(), captured.contentType());
+        }
+
+        var headers = context.request().headers();
+        var contentType = headers.get(HttpHeaders.CONTENT_TYPE);
+        var length = contentLength(headers.get(HttpHeaders.CONTENT_LENGTH));
+        var chunked = headers.contains(HttpHeaders.TRANSFER_ENCODING);
+
+        if (length <= 0 && !chunked) return null;
+
+        if (!AuditSanitizer.isTextual(contentType)) return AuditSanitizer.omitted(contentType, length);
+
+        return "[corpo não processado pela aplicação" + (length > 0 ? ", " + length + " bytes" : "") + "]";
+    }
+
+    private static long contentLength(String value) {
+        if (value == null) return -1;
+
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
+    }
+
     private static UUID authenticatedUserId(RoutingContext context) {
         if (!(context.user() instanceof QuarkusHttpUser user)
                 || !(user.getSecurityIdentity().getPrincipal() instanceof JsonWebToken jwt)) {

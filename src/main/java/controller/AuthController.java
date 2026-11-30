@@ -22,7 +22,6 @@ public class AuthController {
     @Inject
     PasswordResetBO passwordResetBO;
 
-    // Responde igual exista ou não a conta, para não revelar quem está cadastrado
     @POST
     @Path("/forgot-password")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -46,7 +45,7 @@ public class AuthController {
     @Path("/login")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response login(RequestLoginJson requestLoginJson) {
+    public Response login(@NotNull @Valid RequestLoginJson requestLoginJson) {
         var result = authBO.login(requestLoginJson);
 
         NewCookie cookie = new NewCookie.Builder("access_token")

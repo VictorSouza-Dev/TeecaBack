@@ -7,7 +7,6 @@ import jakarta.transaction.Transactional;
 import model.entity.RentalEntity;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @RequestScoped

@@ -4,24 +4,15 @@ import jakarta.enterprise.context.ApplicationScoped;
 import model.entity.PaymentEntity;
 import model.entity.enums.PaymentMethod;
 import model.entity.enums.PaymentStatus;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
+import shared.exceptions.ErrorOnValidationException;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-/**
- * Faz o papel da instituição financeira. Nenhuma transação real é feita e nenhum dado de cartão
- * ou bancário é solicitado:
- * <ul>
- *   <li>cartão de crédito: responde na hora com o resultado escolhido para a simulação;</li>
- *   <li>PIX e boleto: nascem pendentes e são confirmados ou recusados depois.</li>
- * </ul>
- */
 @ApplicationScoped
 public class PaymentSimulator {
 
-    /** Situação com que a cobrança é criada. */
     public PaymentStatus initialStatus(PaymentMethod method, PaymentStatus simulatedResult) {
         if (method == PaymentMethod.CARTAO_CREDITO) {
             if (simulatedResult == null || simulatedResult == PaymentStatus.CANCELADO) {
@@ -38,7 +29,6 @@ public class PaymentSimulator {
         return PaymentStatus.PENDENTE;
     }
 
-    /** Resposta posterior a uma cobrança pendente: só pode aprovar ou recusar. */
     public PaymentStatus finalStatus(PaymentStatus result) {
         if (result != PaymentStatus.APROVADO && result != PaymentStatus.RECUSADO) {
             throw invalid("O resultado deve ser APROVADO ou RECUSADO.");
@@ -51,7 +41,6 @@ public class PaymentSimulator {
         return "SIM-" + UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT);
     }
 
-    /** Código fictício exibido enquanto um PIX ou boleto aguarda pagamento; null nos demais casos. */
     public static String paymentCode(PaymentEntity payment) {
         if (payment.getStatus() != PaymentStatus.PENDENTE) return null;
 

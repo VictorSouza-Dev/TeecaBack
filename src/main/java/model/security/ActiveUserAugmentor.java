@@ -10,11 +10,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
-/**
- * Faz a desativação de contas valer imediatamente: um token ainda não expirado de um usuário
- * desativado (ou removido) é tratado como anônimo. Assim os endpoints protegidos respondem 401
- * e os endpoints públicos da loja continuam funcionando normalmente.
- */
 @ApplicationScoped
 public class ActiveUserAugmentor implements SecurityIdentityAugmentor {
 

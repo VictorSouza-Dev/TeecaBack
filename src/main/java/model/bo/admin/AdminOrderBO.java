@@ -10,13 +10,12 @@ import model.dto.response.admin.ResponseAdminOrderSummaryJson;
 import model.entity.enums.OrderStatus;
 import model.mapper.AdminMapper;
 import model.services.OrderCancellationService;
-import shared.exceptions.exceptionsBase.ConflictException;
-import shared.exceptions.exceptionsBase.NotFoundException;
+import shared.exceptions.ConflictException;
+import shared.exceptions.NotFoundException;
 
 import java.util.List;
 import java.util.UUID;
 
-/** Visão administrativa dos pedidos e pagamentos. A única alteração permitida é o estorno. */
 @RequestScoped
 public class AdminOrderBO {
 
@@ -32,7 +31,6 @@ public class AdminOrderBO {
                 .toList();
     }
 
-    /** Estorna um pedido pago, sem limite de prazo, e devolve os itens ao estoque. */
     @Transactional
     public ResponseAdminOrderDetailJson refund(UUID publicId, RequestRefundOrderJson request) {
         var order = orderDAO.findByPublicIdForUpdate(publicId)

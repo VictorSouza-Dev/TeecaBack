@@ -8,8 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import lombok.Getter;
-import model.bo.category.CategoryBO;
+import model.bo.CategoryBO;
 import model.dto.request.category.RequestCreateCategoryJson;
 import model.dto.request.category.RequestUpdateCategoryJson;
 

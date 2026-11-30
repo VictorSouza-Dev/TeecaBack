@@ -24,7 +24,6 @@ public class FavoriteEntity extends BaseEntity {
     @OnDelete(action = OnDeleteAction.CASCADE)
     private UserEntity user;
 
-    // Ao excluir um produto, os favoritos dele são removidos pelo próprio banco
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false,
             foreignKey = @ForeignKey(name = "fk_favorite_product"))

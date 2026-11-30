@@ -12,20 +12,16 @@ import model.entity.PaymentEntity;
 import model.entity.enums.OrderStatus;
 import model.entity.enums.PaymentStatus;
 import model.mapper.OrderMapper;
-import model.security.token.parse.JwtTokenParser;
+import model.security.token.JwtTokenParser;
 import model.services.OrderCancellationService;
 import model.services.PaymentSimulator;
-import shared.exceptions.exceptionsBase.ConflictException;
-import shared.exceptions.exceptionsBase.InvalidTokenException;
-import shared.exceptions.exceptionsBase.NotFoundException;
+import shared.exceptions.ConflictException;
+import shared.exceptions.InvalidTokenException;
+import shared.exceptions.NotFoundException;
 
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Pagamento simulado dos pedidos do usuário autenticado. Cada operação trava o pedido, então
- * pagamento e situação do pedido mudam juntos e um pedido não é pago duas vezes.
- */
 @RequestScoped
 public class PaymentBO {
 
@@ -35,13 +31,11 @@ public class PaymentBO {
     @Inject OrderCancellationService cancellation;
     @Inject JwtTokenParser token;
 
-    /** Cria uma cobrança no valor do pedido. Uma cobrança pendente anterior é substituída. */
     @Transactional
     public ResponseOrderJson pay(UUID orderPublicId, RequestPaymentJson request) {
         var order = getPayableOrder(orderPublicId);
         var status = simulator.initialStatus(request.method(), request.simulatedResult());
 
-        // Grava o cancelamento antes de inserir: só pode existir uma cobrança ativa por pedido
         order.cancelPendingPayments();
         orderDAO.flush();
 
@@ -56,7 +50,6 @@ public class PaymentBO {
         return toResponse(order);
     }
 
-    /** Simula a resposta da instituição financeira para uma cobrança pendente. */
     @Transactional
     public ResponseOrderJson simulate(UUID orderPublicId, UUID paymentPublicId,
                                       RequestSimulatePaymentJson request) {

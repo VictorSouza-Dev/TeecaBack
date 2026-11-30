@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import model.entity.base.BaseEntity;
-import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import java.util.ArrayList;
 import java.util.List;

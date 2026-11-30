@@ -4,7 +4,7 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import model.bo.validator.CouponValidator;
-import model.dao.CartDao;
+import model.dao.CartDAO;
 import model.dao.CouponDAO;
 import model.dao.OrderDAO;
 import model.dao.ProductDAO;
@@ -21,13 +21,13 @@ import model.entity.ProductEntity;
 import model.entity.UserEntity;
 import model.entity.enums.OrderStatus;
 import model.mapper.OrderMapper;
-import model.security.token.parse.JwtTokenParser;
+import model.security.token.JwtTokenParser;
 import model.services.CheckoutCalculator;
 import model.services.OrderCancellationService;
-import shared.exceptions.exceptionsBase.ConflictException;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
-import shared.exceptions.exceptionsBase.InvalidTokenException;
-import shared.exceptions.exceptionsBase.NotFoundException;
+import shared.exceptions.ConflictException;
+import shared.exceptions.ErrorOnValidationException;
+import shared.exceptions.InvalidTokenException;
+import shared.exceptions.NotFoundException;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,12 +36,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/**
- * Checkout e pedidos do usuário autenticado. Como no carrinho, o proprietário é sempre o usuário
- * do token JWT, e registros de outros usuários são tratados como inexistentes (404).
- *
- * <p>O estoque é reservado na criação do pedido e devolvido se o pedido for cancelado ou estornado.</p>
- */
 @RequestScoped
 public class OrderBO {
 
@@ -49,7 +43,7 @@ public class OrderBO {
     private static final String ORDER_NOT_FOUND = "Pedido não encontrado.";
 
     @Inject OrderDAO orderDAO;
-    @Inject CartDao cartDao;
+    @Inject CartDAO cartDao;
     @Inject ProductDAO productDAO;
     @Inject CheckoutCalculator calculator;
     @Inject CouponDAO couponDAO;
@@ -58,7 +52,6 @@ public class OrderBO {
     @Inject OrderMapper orderMapper;
     @Inject JwtTokenParser token;
 
-    /** Revisão da compra: calcula os valores sem alterar nada. */
     @Transactional
     public ResponseCheckoutJson preview(UUID cartPublicId, String couponCode) {
         var user = getAuthenticatedUser();
@@ -110,12 +103,6 @@ public class OrderBO {
         );
     }
 
-    /**
-     * Em uma única transação: cria o pedido, reserva o estoque e esvazia o carrinho (que continua
-     * existindo). O carrinho, os produtos e o cupom ficam travados, então um clique duplo ou duas
-     * compras simultâneas não geram pedidos repetidos, não vendem além do estoque e não passam do
-     * limite do cupom.
-     */
     @Transactional
     public ResponseOrderJson create(RequestCreateOrderJson request) {
         var user = getAuthenticatedUser();
@@ -123,7 +110,6 @@ public class OrderBO {
         var cart = cartDao.findByPublicIdAndUserIdForUpdate(request.cartPublicId(), user.getId())
                 .orElseThrow(() -> new NotFoundException(CART_NOT_FOUND));
 
-        // Os produtos são travados antes da leitura dos itens, para que preço e estoque sejam os atuais
         var lockedProducts = lockProducts(cartDao.findProductIds(cart.getId()));
         var cartItems = List.copyOf(cart.getProducts());
 
@@ -191,10 +177,6 @@ public class OrderBO {
                 .orElseThrow(() -> new NotFoundException(ORDER_NOT_FOUND));
     }
 
-    /**
-     * Cancelamento pelo cliente. Um pedido não pago é cancelado; um pedido pago é estornado, desde
-     * que dentro do prazo. Nos dois casos os itens voltam ao estoque.
-     */
     @Transactional
     public ResponseOrderJson cancel(UUID publicId) {
         var order = orderDAO.findByPublicIdAndUserIdForUpdate(publicId, getAuthenticatedUser().getId())
@@ -223,7 +205,6 @@ public class OrderBO {
                 cancellation.customerDeadline(order).orElse(null));
     }
 
-    /** Trava o cupom informado e confirma que ele vale para esta compra; null se nenhum foi informado. */
     private CouponEntity lockCoupon(String couponCode, long userId, CheckoutCalculator.Totals totals) {
         var code = CouponEntity.normalizeCode(couponCode);
 
@@ -238,7 +219,6 @@ public class OrderBO {
         return coupon.orElseThrow();
     }
 
-    /** Trava os produtos e devolve os identificadores travados. */
     private Set<Long> lockProducts(List<Long> productIds) {
         if (productIds.isEmpty()) return Set.of();
 

@@ -1,29 +1,30 @@
 package model.bo;
 
+import model.services.ImageProcessingService;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import model.bo.ImageProcessingService.ImageSpec;
+import model.services.ImageProcessingService.ImageSpec;
 import model.dao.PasswordResetTokenDAO;
 import model.dao.UserDAO;
 import model.dto.response.auth.ResponsesTokensJson;
 import model.dto.response.user.ResponseRegisteredUserJson;
-import model.dto.user.request.RequestChangePasswordJson;
-import model.dto.user.request.RequestRegisterUserJson;
-import model.dto.user.request.RequestUpdateProfileJson;
-import model.dto.user.response.ResponseUserProfileJson;
+import model.dto.request.user.RequestChangePasswordJson;
+import model.dto.request.user.RequestRegisterUserJson;
+import model.dto.request.user.RequestUpdateProfileJson;
+import model.dto.response.user.ResponseUserProfileJson;
 import model.entity.UserEntity;
 import model.entity.enums.UserRole;
 import model.mapper.UserMapper;
 import model.security.cryptography.BCryptEncrypter;
-import model.security.token.generator.JwtTokenGenerator;
-import model.security.token.parse.JwtTokenParser;
+import model.security.token.JwtTokenGenerator;
+import model.security.token.JwtTokenParser;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
-import shared.exceptions.exceptionsBase.ForbiddenException;
-import shared.exceptions.exceptionsBase.InvalidTokenException;
-import shared.exceptions.exceptionsBase.NotFoundException;
+import shared.exceptions.ErrorOnValidationException;
+import shared.exceptions.ForbiddenException;
+import shared.exceptions.InvalidTokenException;
+import shared.exceptions.NotFoundException;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -96,7 +97,6 @@ public class UserBO {
         );
     }
 
-    // Retorna apenas os dados públicos do perfil (nunca a entidade, que contém o hash da senha)
     public ResponseUserProfileJson getUserProfile() {
         return userMapper.toResponse(getAuthenticatedUser());
     }
@@ -106,7 +106,6 @@ public class UserBO {
         var user = getAuthenticatedUser();
         var email = request.email().trim();
 
-        // O e-mail é a credencial de login: alterá-lo exige confirmar a senha
         if (!email.equals(user.getEmail())) {
             requireCurrentPassword(user, request.currentPassword(), "Informe a senha atual para alterar o e-mail.");
 
@@ -135,7 +134,6 @@ public class UserBO {
 
         user.setPassword(encrypter.hashPassword(request.newPassword()));
 
-        // Um link de redefinição pedido antes da troca deixa de valer
         passwordResetTokenDAO.invalidateByUserId(user.getId());
     }
 
@@ -154,7 +152,6 @@ public class UserBO {
         return replacePhoto(null);
     }
 
-    /** Arquivo da foto do usuário autenticado; ninguém acessa a foto de outra conta. */
     public File getPhoto() {
         var fileName = getAuthenticatedUser().getPhotoFileName();
 
@@ -181,7 +178,6 @@ public class UserBO {
         if (password == null || password.isBlank())
             throw new ErrorOnValidationException(List.of(missingMessage));
 
-        // 400, e não 401: a sessão continua válida, apenas a senha digitada está errada
         if (!encrypter.checkPassword(password, user.getPassword()))
             throw new ErrorOnValidationException(List.of("Senha atual incorreta."));
     }

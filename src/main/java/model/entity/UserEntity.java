@@ -1,14 +1,10 @@
 package model.entity;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 import model.entity.base.BaseEntity;
 import model.entity.enums.UserRole;
-
-import java.util.UUID;
 
 @Entity
 @Table(
@@ -31,7 +27,6 @@ public class UserEntity extends BaseEntity {
 
     private String phone;
 
-    /** Nome do arquivo da foto de perfil no armazenamento; a imagem não fica no banco. */
     private String photoFileName;
 
     private boolean active = true;

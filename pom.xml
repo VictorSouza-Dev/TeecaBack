@@ -23,7 +23,6 @@
         <skipITs>true</skipITs>
         <surefire-plugin.version>3.5.6</surefire-plugin.version>
 
-        <!-- Necessário para o @{argLine} do surefire/failsafe resolver sem o JaCoCo -->
         <argLine></argLine>
 
         <postgresql.version>42.7.14</postgresql.version>
@@ -34,7 +33,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- Sobrescreve o driver do BOM: 42.7.14 corrige CVE-2026-107314 e CVE-2026-107315 -->
             <dependency>
                 <groupId>org.postgresql</groupId>
                 <artifactId>postgresql</artifactId>

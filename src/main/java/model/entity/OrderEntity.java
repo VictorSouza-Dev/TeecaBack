@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Pedido. Os valores são calculados pelo backend na criação e não mudam depois. */
 @Entity
 @Table(
         name = "tborder",
@@ -52,14 +51,12 @@ public class OrderEntity extends BaseEntity {
     @Setter
     private OrderStatus status;
 
-    /** Cupom usado na compra, se houver. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "coupon_id", updatable = false,
             foreignKey = @ForeignKey(name = "fk_order_coupon"))
     @Setter
     private CouponEntity coupon;
 
-    /** Código do cupom no momento da compra. */
     @Column(length = 30, updatable = false)
     @Setter
     private String couponCode;
@@ -69,7 +66,6 @@ public class OrderEntity extends BaseEntity {
     @BatchSize(size = 50)
     private List<OrderItemEntity> items = new ArrayList<>();
 
-    /** Todas as tentativas de pagamento, da mais antiga para a mais recente. */
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     @OrderBy("id")
     @BatchSize(size = 50)
@@ -85,7 +81,6 @@ public class OrderEntity extends BaseEntity {
         payment.setOrder(this);
     }
 
-    /** Invalida as cobranças que ainda aguardam confirmação. */
     public void cancelPendingPayments() {
         payments.stream()
                 .filter(payment -> payment.getStatus() == PaymentStatus.PENDENTE)
@@ -96,7 +91,6 @@ public class OrderEntity extends BaseEntity {
         return payments.isEmpty() ? Optional.empty() : Optional.of(payments.get(payments.size() - 1));
     }
 
-    /** Soma das quantidades de todos os itens. */
     public int totalItems() {
         return items.stream().mapToInt(OrderItemEntity::getQuantity).sum();
     }

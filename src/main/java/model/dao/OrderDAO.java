@@ -25,7 +25,6 @@ public class OrderDAO {
         em.flush();
     }
 
-    /** Pedidos de outros usuários são tratados como inexistentes. */
     public Optional<OrderEntity> findByPublicIdAndUserId(UUID publicId, long userId) {
         return em.createQuery(
                         "SELECT o FROM OrderEntity o WHERE o.publicId = :publicId AND o.user.id = :userId",
@@ -36,11 +35,6 @@ public class OrderDAO {
                 .findFirst();
     }
 
-    /**
-     * Como {@link #findByPublicIdAndUserId}, travando o pedido até o fim da transação:
-     * pagamentos e cancelamentos simultâneos do mesmo pedido são executados um de cada vez.
-     * Deve ser a primeira leitura do pedido na transação, para trazer o estado atual.
-     */
     public Optional<OrderEntity> findByPublicIdAndUserIdForUpdate(UUID publicId, long userId) {
         return em.createQuery(
                         "SELECT o FROM OrderEntity o WHERE o.publicId = :publicId AND o.user.id = :userId",
@@ -52,7 +46,6 @@ public class OrderDAO {
                 .findFirst();
     }
 
-    /** Para operações da loja, sem restrição de proprietário. Trava o pedido como o método acima. */
     public Optional<OrderEntity> findByPublicIdForUpdate(UUID publicId) {
         return em.createQuery("SELECT o FROM OrderEntity o WHERE o.publicId = :publicId", OrderEntity.class)
                 .setParameter("publicId", publicId)
@@ -71,7 +64,6 @@ public class OrderDAO {
                 .getResultList();
     }
 
-    /** Todos os pedidos com o proprietário (visão administrativa). */
     public List<OrderEntity> findAllWithUser() {
         return em.createQuery("""
                     SELECT o FROM OrderEntity o
@@ -90,7 +82,6 @@ public class OrderDAO {
                 .findFirst();
     }
 
-    /** Identificadores dos produtos do pedido, sem carregar os itens. */
     public List<Long> findProductIds(long orderId) {
         return em.createQuery(
                         "SELECT i.product.id FROM OrderItemEntity i WHERE i.order.id = :orderId", Long.class)
@@ -98,7 +89,6 @@ public class OrderDAO {
                 .getResultList();
     }
 
-    /** Em quantos itens de pedido o produto aparece. */
     public long countByProductId(long productId) {
         return em.createQuery(
                         "SELECT COUNT(i) FROM OrderItemEntity i WHERE i.product.id = :productId", Long.class)

@@ -10,13 +10,6 @@ import org.hibernate.annotations.Immutable;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Registro de uma requisição HTTP. É imutável e guarda apenas metadados.
- * <p>
- * Não estende BaseEntity: aqui {@code publicId} é o identificador público do <b>usuário</b>
- * que fez a requisição (nulo em acessos anônimos), e {@code createdAt}/{@code updatedAt}
- * não fazem sentido em um registro que nunca muda.
- */
 @Entity
 @Immutable
 @Table(name = "tbaudit_log")
@@ -28,6 +21,8 @@ public class AuditLogEntity {
 
     public static final int HTTP_METHOD_LENGTH = 16;
     public static final int ENDPOINT_LENGTH = 2048;
+    public static final int CLIENT_IP_LENGTH = 45;
+    public static final int QUERY_STRING_LENGTH = 2048;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,7 +34,6 @@ public class AuditLogEntity {
     @Column(nullable = false, length = HTTP_METHOD_LENGTH)
     private String httpMethod;
 
-    /** Nulo quando a requisição não chegou a um método de controller. */
     private String controller;
 
     private String methodName;
@@ -52,4 +46,16 @@ public class AuditLogEntity {
 
     @Column(nullable = false)
     private Instant accessedAt;
+
+    @Column(length = CLIENT_IP_LENGTH)
+    private String clientIp;
+
+    @Column(length = QUERY_STRING_LENGTH)
+    private String queryString;
+
+    @Column(columnDefinition = "TEXT")
+    private String requestHeaders;
+
+    @Column(columnDefinition = "TEXT")
+    private String requestPayload;
 }

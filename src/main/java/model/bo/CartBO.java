@@ -3,23 +3,23 @@ package model.bo;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import model.dao.CartDao;
+import model.dao.CartDAO;
 import model.dao.ProductDAO;
 import model.dto.request.cart.RequestAddProductCartJson;
 import model.dto.request.cart.RequestCreateCartJson;
 import model.dto.request.cart.RequestUpdateCartJson;
-import model.dto.request.cartProduct.RequestCartProductJson;
-import model.dto.request.cartProduct.RequestUpdateCartProductJson;
+import model.dto.request.cart.RequestCartProductJson;
+import model.dto.request.cart.RequestUpdateCartProductJson;
 import model.dto.response.cart.ResponseCartJson;
 import model.entity.CartEntity;
 import model.entity.CartProductEntity;
 import model.entity.ProductEntity;
 import model.entity.UserEntity;
 import model.mapper.CartMapper;
-import model.security.token.parse.JwtTokenParser;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
-import shared.exceptions.exceptionsBase.InvalidTokenException;
-import shared.exceptions.exceptionsBase.NotFoundException;
+import model.security.token.JwtTokenParser;
+import shared.exceptions.ErrorOnValidationException;
+import shared.exceptions.InvalidTokenException;
+import shared.exceptions.NotFoundException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -29,15 +29,10 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Regras do carrinho. O proprietário é sempre o usuário do token JWT: nenhum identificador
- * de usuário vindo da requisição é utilizado, e carrinhos de outros usuários são tratados
- * como inexistentes (404).
- */
 @RequestScoped
 public class CartBO {
 
-    @Inject CartDao cartDao;
+    @Inject CartDAO cartDao;
     @Inject JwtTokenParser token;
     @Inject CartMapper cartMapper;
     @Inject ProductDAO productDAO;
@@ -64,7 +59,6 @@ public class CartBO {
 
         validateUniqueName(user, name, null);
 
-        // Agrupa itens repetidos do mesmo produto para não violar a unicidade (carrinho, produto)
         Map<UUID, Integer> quantitiesByProduct = new LinkedHashMap<>();
         var requestedProducts = request.products() != null ? request.products() : List.<RequestCartProductJson>of();
         for (RequestCartProductJson item : requestedProducts) {
@@ -126,7 +120,6 @@ public class CartBO {
 
     @Transactional
     public void delete(UUID cartPublicId) {
-        // Os itens do carrinho são removidos em cascata (orphanRemoval)
         cartDao.delete(getOwnedCart(cartPublicId));
     }
 
@@ -144,7 +137,6 @@ public class CartBO {
             throw new ErrorOnValidationException(
                     List.of("Quantidade em estoque menor do que a quantidade requerida"));
 
-        // Se o produto já está no carrinho, apenas soma a quantidade (sem duplicar a linha)
         if (existing != null) {
             existing.setQuantity(desired);
         } else {
@@ -157,7 +149,6 @@ public class CartBO {
         return cartMapper.toResponse(cartDao.update(cart));
     }
 
-    /** Define a quantidade exata de um produto que já está no carrinho. */
     @Transactional
     public ResponseCartJson updateProductQuantity(
             UUID cartPublicId, UUID productPublicId, RequestUpdateCartProductJson request

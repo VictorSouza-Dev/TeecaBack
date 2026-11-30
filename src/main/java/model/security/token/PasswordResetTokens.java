@@ -9,7 +9,6 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** Tokens aleatórios de redefinição de senha e o hash com que são guardados. */
 @ApplicationScoped
 public class PasswordResetTokens {
 
@@ -17,7 +16,6 @@ public class PasswordResetTokens {
 
     public String generate() {
         var bytes = new byte[BYTES];
-        // Criado aqui, e não em campo estático, para não fixar a semente em uma imagem nativa
         new SecureRandom().nextBytes(bytes);
 
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

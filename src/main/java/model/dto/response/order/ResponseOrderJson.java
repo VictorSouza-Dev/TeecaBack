@@ -8,12 +8,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Detalhes de um pedido; os pagamentos vêm do mais antigo para o mais recente.
- *
- * @param cancellableByCustomer se o cliente pode cancelar agora (um pedido pago é estornado).
- * @param cancellationDeadline  prazo para cancelar um pedido pago; null nos demais.
- */
 public record ResponseOrderJson(
         UUID publicId,
         Instant createdAt,

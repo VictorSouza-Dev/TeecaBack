@@ -7,7 +7,6 @@ import model.dao.UserDAO;
 
 import java.util.UUID;
 
-/** Consulta, a cada requisição autenticada, se a conta do token ainda está ativa. */
 @ApplicationScoped
 public class ActiveUserChecker {
 

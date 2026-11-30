@@ -15,7 +15,6 @@ public class UserDAO {
     @Inject
     EntityManager em;
 
-    /** O e-mail é único no banco, inclusive para contas desativadas. */
     public boolean existsByEmail(String email) {
 
         String query = "SELECT COUNT(u) FROM UserEntity u WHERE u.email = :email";
@@ -27,11 +26,9 @@ public class UserDAO {
         return result > 0;
     }
 
-
     public UserEntity getByEmail(String email){
 
         var query = "SELECT u FROM UserEntity u WHERE u.email = :email";
-
 
         return em.createQuery(query, UserEntity.class)
                 .setParameter("email", email)
@@ -39,7 +36,6 @@ public class UserDAO {
                 .findFirst()
                 .orElse(null);
     }
-
 
     public UserEntity getByUUID(UUID publicId) {
         String query = "SELECT u FROM UserEntity u WHERE u.publicId = :publicId";
@@ -72,7 +68,6 @@ public class UserDAO {
                 .getResultList();
     }
 
-    /** Verifica se outra conta já usa o e-mail, ignorando maiúsculas e minúsculas. */
     public boolean existsByEmailAndIdNot(String email, long userId) {
         return em.createQuery(
                         "SELECT COUNT(u) FROM UserEntity u WHERE LOWER(u.email) = LOWER(:email) AND u.id <> :id",

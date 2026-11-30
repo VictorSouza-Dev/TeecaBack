@@ -10,11 +10,9 @@ import model.entity.AuditLogEntity;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Gravação da auditoria. */
 @ApplicationScoped
 public class AuditLogBO {
 
-    /** Metadados de uma requisição já respondida. */
     public record AccessEvent(
             UUID publicId,
             String httpMethod,
@@ -22,17 +20,17 @@ public class AuditLogBO {
             String methodName,
             String endpoint,
             int statusCode,
-            Instant accessedAt
+            Instant accessedAt,
+            String clientIp,
+            String queryString,
+            String requestHeaders,
+            String requestPayload
     ) {
     }
 
     @Inject
     AuditLogDAO auditLogDAO;
 
-    /**
-     * Executado em uma worker thread depois que a resposta foi encerrada, em transação própria:
-     * o rollback da requisição original não apaga o registro, e uma falha aqui não afeta o cliente.
-     */
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     void record(@ObservesAsync AccessEvent access) {
         auditLogDAO.save(AuditLogEntity.builder()
@@ -43,10 +41,14 @@ public class AuditLogBO {
                 .endpoint(truncate(access.endpoint(), AuditLogEntity.ENDPOINT_LENGTH))
                 .statusCode(access.statusCode())
                 .accessedAt(access.accessedAt())
+                .clientIp(truncate(access.clientIp(), AuditLogEntity.CLIENT_IP_LENGTH))
+                .queryString(truncate(access.queryString(), AuditLogEntity.QUERY_STRING_LENGTH))
+                .requestHeaders(access.requestHeaders())
+                .requestPayload(access.requestPayload())
                 .build());
     }
 
     private static String truncate(String value, int length) {
-        return value.length() <= length ? value : value.substring(0, length);
+        return value == null || value.length() <= length ? value : value.substring(0, length);
     }
 }

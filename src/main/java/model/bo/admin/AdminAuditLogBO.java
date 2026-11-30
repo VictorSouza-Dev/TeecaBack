@@ -9,7 +9,7 @@ import model.dto.response.admin.ResponseAuditLogPageJson;
 import model.dto.response.admin.ResponseAuditStatusCountJson;
 import model.dto.response.admin.ResponseAuditSummaryJson;
 import model.mapper.AdminMapper;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
+import shared.exceptions.ErrorOnValidationException;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -19,7 +19,6 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-/** Consulta administrativa da auditoria: somente leitura. */
 @RequestScoped
 public class AdminAuditLogBO {
 
@@ -27,7 +26,6 @@ public class AdminAuditLogBO {
     private static final int MAX_PAGE_SIZE = 100;
     private static final Pattern STATUS_CODE = Pattern.compile("[1-5]\\d{2}");
     private static final Pattern STATUS_CLASS = Pattern.compile("[1-5][xX]{2}");
-    /** Datas fora deste intervalo são recusadas: o banco não representa qualquer Instant. */
     private static final Instant MIN_DATE = Instant.parse("0001-01-01T00:00:00Z");
     private static final Instant MAX_DATE = Instant.parse("9999-12-31T23:59:59Z");
 
@@ -121,6 +119,7 @@ public class AdminAuditLogBO {
                 bool(filter.success, "O filtro de resultado deve ser true ou false.", errors),
                 bool(filter.authenticated, "O filtro de acesso deve ser true ou false.", errors),
                 text(filter.endpoint),
+                text(filter.clientIp),
                 from,
                 to
         );
@@ -151,7 +150,6 @@ public class AdminAuditLogBO {
 
             if (!instant.isBefore(MIN_DATE) && !instant.isAfter(MAX_DATE)) return instant;
         } catch (DateTimeParseException ignored) {
-            // tratado abaixo
         }
 
         errors.add(message);
@@ -169,7 +167,6 @@ public class AdminAuditLogBO {
 
             if (number >= min && number <= max) return number;
         } catch (NumberFormatException ignored) {
-            // tratado abaixo
         }
 
         errors.add(message);

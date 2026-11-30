@@ -5,10 +5,6 @@ import lombok.Builder;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Indicadores de vendas. Faturamento é a soma dos pedidos pagos (com frete e já com descontos);
- * pedidos cancelados, estornados ou aguardando pagamento ficam de fora.
- */
 @Builder
 public record ResponseAdminSalesJson(
         long totalOrders,

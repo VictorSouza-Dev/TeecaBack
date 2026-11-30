@@ -15,7 +15,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-/** Consultas agregadas usadas pelos indicadores do painel administrativo. */
 @ApplicationScoped
 public class DashboardDAO {
 
@@ -111,7 +110,6 @@ public class DashboardDAO {
                 .getResultList();
     }
 
-    /** Quantidade e soma dos pedidos de um status. */
     public record StatusTotals(OrderStatus status, long orders, BigDecimal amount) {
     }
 
@@ -124,7 +122,6 @@ public class DashboardDAO {
                 .toList();
     }
 
-    /** Soma dos pagamentos aprovados (e não estornados) desde o instante informado. */
     public BigDecimal revenueSince(Instant since) {
         return em.createQuery("""
                     SELECT COALESCE(SUM(p.amount), 0) FROM PaymentEntity p

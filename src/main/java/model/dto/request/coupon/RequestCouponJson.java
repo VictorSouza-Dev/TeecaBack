@@ -10,15 +10,6 @@ import model.entity.enums.CouponType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/**
- * Criação ou edição de um cupom.
- *
- * @param minSubtotal opcional (0).
- * @param validUntil  opcional: sem validade.
- * @param maxUses     opcional: sem limite.
- * @param oncePerUser opcional (verdadeiro).
- * @param active      opcional na criação (verdadeiro).
- */
 public record RequestCouponJson(
         @NotNull(message = "Informe o código do cupom.")
         @Pattern(regexp = "\\s*[A-Za-z0-9_-]{3,30}\\s*",

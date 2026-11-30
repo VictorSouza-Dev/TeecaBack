@@ -7,10 +7,6 @@ import model.entity.base.BaseEntity;
 
 import java.math.BigDecimal;
 
-/**
- * Item de um pedido. Nome e preço unitário são copiados do produto no momento da compra,
- * para que o histórico não mude quando o produto for alterado.
- */
 @Entity
 @Table(
         name = "tborder_item",
@@ -27,7 +23,6 @@ public class OrderItemEntity extends BaseEntity {
             foreignKey = @ForeignKey(name = "fk_order_item_order"))
     private OrderEntity order;
 
-    /** Referência ao produto atual, usada para a imagem, o link e a devolução ao estoque. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false, updatable = false,
             foreignKey = @ForeignKey(name = "fk_order_item_product"))

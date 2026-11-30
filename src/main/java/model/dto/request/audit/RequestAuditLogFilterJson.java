@@ -1,59 +1,69 @@
 package model.dto.request.audit;
 
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.jboss.resteasy.reactive.RestQuery;
 
-/**
- * Parâmetros de consulta da auditoria. São recebidos como texto para que um valor inválido
- * resulte em 400 com uma mensagem clara (a validação fica em AdminAuditLogBO).
+/*
+ * Todos os filtros são opcionais: cada padrão aceita vazio e espaços nas pontas, que o
+ * AdminAuditLogBO descarta. Intervalos (página, tamanho, datas) continuam conferidos no BO.
  */
 @Data
 public class RequestAuditLogFilterJson {
 
-    /** Identificador público do usuário. */
     @RestQuery
+    @Pattern(regexp = "\\s*([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?\\s*",
+            message = "O identificador do usuário é inválido.")
     public String publicId;
 
-    /** Parte do nome da controller. */
     @RestQuery
+    @Size(max = 255, message = "O controlador deve ter no máximo 255 caracteres.")
     public String controller;
 
     @RestQuery
+    @Pattern(regexp = "(?i)\\s*(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)?\\s*",
+            message = "O método HTTP é inválido.")
     public String httpMethod;
 
-    /** Um código (404) ou uma classe (4xx). */
     @RestQuery
+    @Pattern(regexp = "\\s*([1-5]\\d{2}|[1-5][xX]{2})?\\s*",
+            message = "O status deve ser um código, como 404, ou uma classe, como 4xx.")
     public String status;
 
-    /** true: status menor que 400. */
     @RestQuery
+    @Pattern(regexp = "\\s*(true|false)?\\s*", message = "O filtro de resultado deve ser true ou false.")
     public String success;
 
-    /** false: somente acessos anônimos. */
     @RestQuery
+    @Pattern(regexp = "\\s*(true|false)?\\s*", message = "O filtro de acesso deve ser true ou false.")
     public String authenticated;
 
-    /** Parte do caminho acessado. */
     @RestQuery
+    @Size(max = 2048, message = "O endpoint deve ter no máximo 2048 caracteres.")
     public String endpoint;
 
-    /** Início do período, em ISO-8601 (ex.: 2026-01-31T12:00:00Z). */
     @RestQuery
+    @Pattern(regexp = "\\s*([0-9A-Fa-f.:]{2,45})?\\s*", message = "O IP é inválido.")
+    public String clientIp;
+
+    @RestQuery
+    @Size(max = 64, message = "A data inicial é inválida.")
     public String from;
 
-    /** Fim do período (inclusivo), em ISO-8601. */
     @RestQuery
+    @Size(max = 64, message = "A data final é inválida.")
     public String to;
 
-    /** "recent" (padrão) ou "oldest". */
     @RestQuery
+    @Pattern(regexp = "\\s*(recent|oldest)?\\s*", message = "A ordenação deve ser \"recent\" ou \"oldest\".")
     public String sort;
 
-    /** Começa em 0. */
     @RestQuery
+    @Pattern(regexp = "\\s*\\d{0,9}\\s*", message = "A página deve ser um número a partir de 0.")
     public String page;
 
-    /** De 1 a 100; padrão 20. */
     @RestQuery
+    @Pattern(regexp = "\\s*\\d{0,3}\\s*", message = "O tamanho da página deve estar entre 1 e 100.")
     public String size;
 }

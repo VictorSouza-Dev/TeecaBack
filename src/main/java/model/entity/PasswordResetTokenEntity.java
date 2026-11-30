@@ -9,7 +9,6 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.Instant;
 
-/** Pedido de redefinição de senha. O token em si nunca é gravado, apenas o hash SHA-256. */
 @Entity
 @Table(
         name = "tbpassword_reset_token",
@@ -34,6 +33,5 @@ public class PasswordResetTokenEntity extends BaseEntity {
     @Column(nullable = false, updatable = false)
     private Instant expiresAt;
 
-    /** Preenchido quando o token é usado ou substituído por um mais novo. */
     private Instant usedAt;
 }

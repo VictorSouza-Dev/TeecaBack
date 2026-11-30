@@ -29,7 +29,6 @@ public class AdminDashboardBO {
     @Inject CategoryDAO categoryDAO;
     @Inject AdminMapper adminMapper;
 
-    /** Produtos com quantidade menor ou igual a este valor são considerados com estoque baixo. */
     @ConfigProperty(name = "teca.admin.low-stock-threshold", defaultValue = "2")
     int lowStockThreshold;
 

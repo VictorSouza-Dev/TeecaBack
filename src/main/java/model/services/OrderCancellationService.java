@@ -14,23 +14,15 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
-/**
- * Cancelamento (pedido não pago) e estorno simulado (pedido pago), usados pelo cliente e pelo
- * painel. Nos dois casos os itens voltam ao estoque e o cupom volta a ficar disponível.
- *
- * <p>Os métodos que alteram o pedido exigem que ele já esteja travado na transação atual.</p>
- */
 @ApplicationScoped
 public class OrderCancellationService {
 
     @Inject OrderDAO orderDAO;
     @Inject ProductDAO productDAO;
 
-    /** Dias após o pagamento em que o cliente pode cancelar sozinho; 0 deixa o estorno só com a loja. */
     @ConfigProperty(name = "teca.order.cancellation-window-days", defaultValue = "7")
     int windowDays;
 
-    /** Até quando o cliente pode cancelar um pedido pago. Vazio para os demais pedidos. */
     public Optional<Instant> customerDeadline(OrderEntity order) {
         if (order.getStatus() != OrderStatus.PAGO || windowDays <= 0) return Optional.empty();
 
@@ -46,7 +38,6 @@ public class OrderCancellationService {
         return windowDays;
     }
 
-    /** Cancela um pedido que ainda não foi pago. */
     public void cancel(OrderEntity order) {
         returnToStock(order);
         order.cancelPendingPayments();
@@ -54,7 +45,6 @@ public class OrderCancellationService {
         orderDAO.flush();
     }
 
-    /** Estorna (de forma fictícia) o pagamento de um pedido pago. */
     public void refund(OrderEntity order, String reason) {
         var payment = approvedPayment(order)
                 .orElseThrow(() -> new IllegalStateException("Pedido pago sem pagamento aprovado: " + order.getId()));
@@ -68,7 +58,6 @@ public class OrderCancellationService {
     }
 
     private void returnToStock(OrderEntity order) {
-        // Os produtos são travados antes da leitura dos itens, para somar sobre o estoque atual
         productDAO.findByIdsForUpdate(orderDAO.findProductIds(order.getId()));
 
         for (var item : order.getItems()) {

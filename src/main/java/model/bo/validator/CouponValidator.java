@@ -8,19 +8,13 @@ import model.entity.CouponEntity;
 import java.math.BigDecimal;
 import java.util.Optional;
 
-/** Regras para um cliente usar um cupom. */
 @ApplicationScoped
 public class CouponValidator {
 
     @Inject
     CouponDAO couponDAO;
 
-    /**
-     * @param coupon cupom encontrado pelo código, ou vazio se o código não existe.
-     * @return o motivo da recusa, ou vazio se o cupom pode ser usado.
-     */
     public Optional<String> findProblem(Optional<CouponEntity> coupon, long userId, BigDecimal subtotal) {
-        // Cupom desativado e código inexistente têm a mesma resposta
         if (coupon.isEmpty() || !coupon.get().isActive()) return Optional.of("Cupom inválido.");
 
         var found = coupon.get();

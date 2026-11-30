@@ -19,7 +19,6 @@ public class ProductController {
     @Inject
     ProductBO itemBO;
 
-
     @POST
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     @Produces(MediaType.APPLICATION_JSON)

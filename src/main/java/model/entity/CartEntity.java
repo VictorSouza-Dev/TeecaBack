@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import model.entity.base.BaseEntity;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
+import shared.exceptions.ErrorOnValidationException;
 
 import java.util.ArrayList;
 import java.util.List;

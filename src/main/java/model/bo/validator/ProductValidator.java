@@ -2,16 +2,15 @@ package model.bo.validator;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import model.bo.ImageProcessingService;
+import model.services.ImageProcessingService;
 import model.dto.request.product.RequestProductJson;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
+import shared.exceptions.ErrorOnValidationException;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @ApplicationScoped
 public class ProductValidator {
-    /** Tamanho das colunas varchar padrão do produto. */
     private static final int MAX_TEXT_LENGTH = 255;
 
     @Inject
@@ -46,7 +45,6 @@ public class ProductValidator {
         if (!errors.isEmpty()) throw new ErrorOnValidationException(errors);
     }
 
-    /** Remove espaços das pontas e trata campos vazios do formulário como não informados. */
     public void normalize(RequestProductJson request) {
         request.setName(blankToNull(request.getName()));
         request.setDescription(blankToNull(request.getDescription()));

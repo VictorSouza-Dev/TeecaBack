@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Os campos de pagamento são os da tentativa mais recente. */
 public record ResponseAdminOrderSummaryJson(
         UUID publicId,
         Instant createdAt,

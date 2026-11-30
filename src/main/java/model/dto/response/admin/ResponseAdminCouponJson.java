@@ -7,10 +7,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * @param uses       usos que contam para o limite (pedidos aguardando pagamento ou pagos).
- * @param orderCount pedidos que citam o cupom em qualquer status; só sem nenhum ele pode ser excluído.
- */
 public record ResponseAdminCouponJson(
         UUID publicId,
         String code,

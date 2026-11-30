@@ -9,9 +9,9 @@ import model.dto.response.product.ResponseProductJson;
 import model.entity.FavoriteEntity;
 import model.entity.UserEntity;
 import model.mapper.ProductMapper;
-import model.security.token.parse.JwtTokenParser;
-import shared.exceptions.exceptionsBase.InvalidTokenException;
-import shared.exceptions.exceptionsBase.NotFoundException;
+import model.security.token.JwtTokenParser;
+import shared.exceptions.InvalidTokenException;
+import shared.exceptions.NotFoundException;
 
 import java.util.List;
 import java.util.UUID;
@@ -38,9 +38,6 @@ public class FavoriteBO {
         return favoriteDAO.findProductPublicIdsByUserId(getUser().getId());
     }
 
-    /**
-     * Idempotente: favoritar um produto que já é favorito não gera duplicidade.
-     */
     @Transactional
     public void add(UUID productPublicId) {
         var user = getUser();
@@ -58,9 +55,6 @@ public class FavoriteBO {
         favoriteDAO.save(favorite);
     }
 
-    /**
-     * Idempotente: remover um produto que não está nos favoritos não gera erro.
-     */
     @Transactional
     public void remove(UUID productPublicId) {
         var user = getUser();

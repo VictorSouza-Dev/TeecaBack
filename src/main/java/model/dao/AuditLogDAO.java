@@ -18,13 +18,11 @@ import java.util.UUID;
 @ApplicationScoped
 public class AuditLogDAO {
 
-    /** Primeiro status considerado falha. */
     private static final int FIRST_FAILURE_STATUS = 400;
 
     @PersistenceContext
     private EntityManager em;
 
-    /** Filtros da consulta; campos nulos são ignorados. O fim do período é inclusivo. */
     public record Criteria(
             UUID publicId,
             String controller,
@@ -34,12 +32,12 @@ public class AuditLogDAO {
             Boolean success,
             Boolean authenticated,
             String endpoint,
+            String clientIp,
             Instant from,
             Instant to
     ) {
     }
 
-    /** @param users usuários distintos; @param anonymous requisições sem usuário. */
     public record UserTotals(long users, long anonymous) {
     }
 
@@ -51,7 +49,6 @@ public class AuditLogDAO {
         var where = where(criteria);
         var direction = oldestFirst ? "ASC" : "DESC";
 
-        // O id desempata registros do mesmo instante, mantendo a paginação estável
         var jpql = "SELECT a FROM AuditLogEntity a" + where.clause()
                 + " ORDER BY a.accessedAt " + direction + ", a.id " + direction;
 
@@ -88,7 +85,6 @@ public class AuditLogDAO {
         return new UserTotals(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
     }
 
-    /** Monta a cláusula WHERE apenas com os filtros informados; os valores vão sempre como parâmetros. */
     private Where where(Criteria criteria) {
         var conditions = new ArrayList<String>();
         var parameters = new HashMap<String, Object>();
@@ -132,6 +128,11 @@ public class AuditLogDAO {
             parameters.put("endpoint", contains(criteria.endpoint()));
         }
 
+        if (criteria.clientIp() != null) {
+            conditions.add("a.clientIp = :clientIp");
+            parameters.put("clientIp", criteria.clientIp());
+        }
+
         if (criteria.from() != null) {
             conditions.add("a.accessedAt >= :from");
             parameters.put("from", criteria.from());
@@ -147,7 +148,6 @@ public class AuditLogDAO {
         return new Where(clause, parameters);
     }
 
-    /** Trecho para LIKE, tratando % e _ digitados pelo usuário como texto comum. */
     private static String contains(String value) {
         var escaped = value.toLowerCase(Locale.ROOT)
                 .replace("!", "!!")

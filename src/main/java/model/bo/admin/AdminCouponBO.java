@@ -9,16 +9,15 @@ import model.dto.response.admin.ResponseAdminCouponJson;
 import model.entity.CouponEntity;
 import model.entity.enums.CouponType;
 import model.mapper.AdminMapper;
-import shared.exceptions.exceptionsBase.ConflictException;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
-import shared.exceptions.exceptionsBase.NotFoundException;
+import shared.exceptions.ConflictException;
+import shared.exceptions.ErrorOnValidationException;
+import shared.exceptions.NotFoundException;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Cadastro de cupons. Alterar um cupom não muda pedidos já feitos. */
 @RequestScoped
 public class AdminCouponBO {
 
@@ -77,7 +76,6 @@ public class AdminCouponBO {
                 && request.discountValue().compareTo(MAX_PERCENTAGE) > 0)
             throw new ErrorOnValidationException(List.of("O desconto percentual não pode passar de 100%."));
 
-        // Consulta antes de alterar a entidade, para o Hibernate não gravar o código repetido
         var sameCode = couponDAO.findByCode(code);
 
         if (sameCode.isPresent() && !Objects.equals(sameCode.get().getId(), coupon.getId()))

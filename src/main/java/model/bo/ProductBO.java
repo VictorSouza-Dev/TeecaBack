@@ -1,10 +1,11 @@
 package model.bo;
 
+import model.services.ImageProcessingService;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import model.bo.validator.ProductValidator;
-import model.dao.CartDao;
+import model.dao.CartDAO;
 import model.dao.CategoryDAO;
 import model.dao.OrderDAO;
 import model.dao.ProductDAO;
@@ -16,10 +17,10 @@ import model.dto.response.product.ResponseShortProductJson;
 import model.entity.CategoryEntity;
 import model.entity.ProductEntity;
 import model.mapper.ProductMapper;
-import shared.exceptions.exceptionsBase.ConflictException;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
-import shared.exceptions.exceptionsBase.ImageProcessingException;
-import shared.exceptions.exceptionsBase.NotFoundException;
+import shared.exceptions.ConflictException;
+import shared.exceptions.ErrorOnValidationException;
+import shared.exceptions.ImageProcessingException;
+import shared.exceptions.NotFoundException;
 
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ public class ProductBO {
     @Inject ProductValidator validator;
     @Inject
     CategoryDAO categoryDAO;
-    @Inject CartDao cartDao;
+    @Inject CartDAO cartDao;
     @Inject RentalDAO rentalDAO;
     @Inject OrderDAO orderDAO;
 
@@ -91,7 +92,6 @@ public class ProductBO {
 
         productMapper.update(request, product);
 
-        // Troca as categorias apenas quando novas forem informadas
         if (!categories.isEmpty()) {
             product.getCategories().clear();
             product.getCategories().addAll(categories);
@@ -110,7 +110,6 @@ public class ProductBO {
     public void delete(UUID publicId) {
         var product = getByPublicId(publicId);
 
-        // Carrinhos, pedidos e locações referenciam o produto: excluí-lo alteraria dados de usuários
         var cartCount = cartDao.countByProductId(product.getId());
         if (cartCount > 0) {
             throw new ConflictException("Não é possível excluir o produto: ele está em " + cartCount

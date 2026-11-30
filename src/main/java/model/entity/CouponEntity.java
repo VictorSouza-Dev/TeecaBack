@@ -10,7 +10,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
 
-/** Cupom de desconto informado no checkout. O desconto vale sobre os produtos, nunca sobre o frete. */
 @Entity
 @Table(name = "tbcoupon", uniqueConstraints = @UniqueConstraint(name = "uk_coupon_code", columnNames = "code"))
 @Getter @Setter
@@ -29,10 +28,8 @@ public class CouponEntity extends BaseEntity {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal minSubtotal;
 
-    /** Último dia em que o cupom vale; null = sem validade. */
     private LocalDate validUntil;
 
-    /** Limite total de usos; null = ilimitado. */
     private Integer maxUses;
 
     @Column(nullable = false)
@@ -45,7 +42,6 @@ public class CouponEntity extends BaseEntity {
         return validUntil != null && LocalDate.now().isAfter(validUntil);
     }
 
-    /** Os códigos não diferenciam maiúsculas de minúsculas. */
     public static String normalizeCode(String code) {
         return code == null || code.isBlank() ? null : code.trim().toUpperCase(Locale.ROOT);
     }

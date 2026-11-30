@@ -12,13 +12,12 @@ import model.security.cryptography.BCryptEncrypter;
 import model.security.token.PasswordResetTokens;
 import model.services.PasswordResetNotifier;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import shared.exceptions.exceptionsBase.ErrorOnValidationException;
+import shared.exceptions.ErrorOnValidationException;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
-/** Recuperação de senha por um link de uso único e com validade curta. */
 @RequestScoped
 public class PasswordResetBO {
 
@@ -37,14 +36,9 @@ public class PasswordResetBO {
     @ConfigProperty(name = "teca.password-reset.expiration-minutes", defaultValue = "30")
     int expirationMinutes;
 
-    /** Intervalo mínimo entre dois links para a mesma conta. */
     @ConfigProperty(name = "teca.password-reset.resend-interval-seconds", defaultValue = "60")
     int resendIntervalSeconds;
 
-    /**
-     * Não informa se o e-mail existe: a resposta é a mesma para contas inexistentes, desativadas
-     * ou que acabaram de pedir um link.
-     */
     @Transactional
     public void requestReset(RequestForgotPasswordJson request) {
         var user = userDAO.getByEmail(request.email().trim());

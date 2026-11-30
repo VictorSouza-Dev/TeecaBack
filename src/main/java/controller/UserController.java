@@ -8,9 +8,9 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import model.bo.UserBO;
-import model.dto.user.request.RequestChangePasswordJson;
-import model.dto.user.request.RequestRegisterUserJson;
-import model.dto.user.request.RequestUpdateProfileJson;
+import model.dto.request.user.RequestChangePasswordJson;
+import model.dto.request.user.RequestRegisterUserJson;
+import model.dto.request.user.RequestUpdateProfileJson;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 
@@ -37,8 +37,6 @@ public class UserController {
 
         return Response.status(200).entity(result).build();
     }
-
-    // Conta do usuário autenticado: nenhum endpoint recebe identificador de usuário
 
     @PUT
     @Path("/me")
@@ -88,8 +86,6 @@ public class UserController {
         return Response.ok(userBO.removePhoto()).build();
     }
 
-    // Protegido em UserBO.addAdmin: exige a role "admin", exceto para criar o primeiro
-    // administrador do sistema (bootstrap), quando ainda não existe nenhum admin.
     @POST
     @Path("/admin/create")
     @Consumes(MediaType.APPLICATION_JSON)

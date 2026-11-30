@@ -4,7 +4,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
-import model.entity.CategoryEntity;
 import model.entity.ProductEntity;
 
 import java.util.Collection;
@@ -70,10 +69,6 @@ public class ProductDAO {
                 .getResultList();
     }
 
-    /**
-     * Trava os produtos até o fim da transação. A ordem fixa (por id) evita que duas compras
-     * simultâneas fiquem esperando uma pela outra.
-     */
     public List<ProductEntity> findByIdsForUpdate(Collection<Long> ids) {
         return em.createQuery("SELECT p FROM ProductEntity p WHERE p.id IN :ids ORDER BY p.id",
                         ProductEntity.class)
@@ -92,7 +87,6 @@ public class ProductDAO {
                 .getSingleResult() > 0;
     }
 
-    /** Produtos de uma categoria, já com todas as categorias de cada um. */
     public List<ProductEntity> findByCategoryId(long categoryId) {
         return em.createQuery("""
             SELECT DISTINCT p FROM ProductEntity p
