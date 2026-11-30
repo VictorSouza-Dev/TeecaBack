@@ -5,7 +5,9 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import model.entity.UserEntity;
+import model.entity.enums.UserRole;
 
+import java.util.List;
 import java.util.UUID;
 
 @RequestScoped
@@ -13,9 +15,10 @@ public class UserDAO {
     @Inject
     EntityManager em;
 
-    public boolean existActiveUserByEmail(String email) {
+    /** O e-mail é único no banco, inclusive para contas desativadas. */
+    public boolean existsByEmail(String email) {
 
-        String query = "SELECT COUNT(u) FROM UserEntity u WHERE u.email = :email AND u.active = true";
+        String query = "SELECT COUNT(u) FROM UserEntity u WHERE u.email = :email";
 
         long result = em.createQuery(query, Long.class)
                 .setParameter("email", email)
@@ -49,8 +52,38 @@ public class UserDAO {
 
     }
 
+    public boolean existsByRole(UserRole role) {
+        String query = "SELECT COUNT(u) FROM UserEntity u WHERE u.role = :role";
+
+        long result = em.createQuery(query, Long.class)
+                .setParameter("role", role)
+                .getSingleResult();
+
+        return result > 0;
+    }
+
     @Transactional
     public void save(UserEntity user) {
         em.persist(user);
+    }
+
+    public List<UserEntity> findAll() {
+        return em.createQuery("SELECT u FROM UserEntity u ORDER BY u.name, u.id", UserEntity.class)
+                .getResultList();
+    }
+
+    /** Verifica se outra conta já usa o e-mail, ignorando maiúsculas e minúsculas. */
+    public boolean existsByEmailAndIdNot(String email, long userId) {
+        return em.createQuery(
+                        "SELECT COUNT(u) FROM UserEntity u WHERE LOWER(u.email) = LOWER(:email) AND u.id <> :id",
+                        Long.class
+                )
+                .setParameter("email", email)
+                .setParameter("id", userId)
+                .getSingleResult() > 0;
+    }
+
+    public void flush() {
+        em.flush();
     }
 }

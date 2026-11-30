@@ -1,0 +1,75 @@
+package model.bo.admin;
+
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import model.dao.CartDao;
+import model.dao.FavoriteDAO;
+import model.dao.UserDAO;
+import model.dto.response.admin.ResponseAdminUserDetailJson;
+import model.dto.response.admin.ResponseAdminUserJson;
+import model.entity.UserEntity;
+import model.mapper.AdminMapper;
+import model.security.token.parse.JwtTokenParser;
+import shared.exceptions.exceptionsBase.ErrorOnValidationException;
+import shared.exceptions.exceptionsBase.NotFoundException;
+
+import java.util.List;
+import java.util.UUID;
+
+@RequestScoped
+public class AdminUserBO {
+
+    @Inject UserDAO userDAO;
+    @Inject CartDao cartDao;
+    @Inject FavoriteDAO favoriteDAO;
+    @Inject AdminMapper adminMapper;
+    @Inject JwtTokenParser token;
+
+    @Transactional
+    public List<ResponseAdminUserJson> findAll() {
+        var cartCounts = cartDao.countGroupedByUserId();
+
+        return userDAO.findAll()
+                .stream()
+                .map(user -> adminMapper.toUser(user, cartCounts.getOrDefault(user.getId(), 0L)))
+                .toList();
+    }
+
+    @Transactional
+    public ResponseAdminUserDetailJson findByPublicId(UUID publicId) {
+        return toDetail(getUser(publicId));
+    }
+
+    /** Ativa ou desativa uma conta. O administrador não pode desativar a própria conta. */
+    @Transactional
+    public ResponseAdminUserDetailJson updateStatus(UUID publicId, boolean active) {
+        var user = getUser(publicId);
+        var current = token.getUser();
+
+        if (!active && current.getPublicId().equals(user.getPublicId())) {
+            throw new ErrorOnValidationException(List.of("Você não pode desativar a própria conta."));
+        }
+
+        user.setActive(active);
+
+        return toDetail(user);
+    }
+
+    private ResponseAdminUserDetailJson toDetail(UserEntity user) {
+        return adminMapper.toUserDetail(
+                user,
+                favoriteDAO.countByUserId(user.getId()),
+                cartDao.getByUserId(user.getId())
+        );
+    }
+
+    private UserEntity getUser(UUID publicId) {
+        var user = userDAO.getByUUID(publicId);
+
+        if (user == null)
+            throw new NotFoundException("Usuário não encontrado.");
+
+        return user;
+    }
+}

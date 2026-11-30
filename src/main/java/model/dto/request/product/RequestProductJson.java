@@ -6,6 +6,7 @@ import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 import shared.handler.validation.ValidImage;
 
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -26,8 +27,12 @@ public class RequestProductJson {
  @RestForm
  public Integer quantity;
 
+ /** Mantido por compatibilidade; prefira categoryIds. */
  @RestForm
  public UUID categoryId;
+
+ @RestForm
+ public List<UUID> categoryIds;
 
  @RestForm
  public String sku;

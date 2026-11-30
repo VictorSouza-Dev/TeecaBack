@@ -12,6 +12,9 @@ public interface UserMapper {
     @Mapping(target = "password", ignore = true)
     UserEntity toEntity(RequestRegisterUserJson userDTO);
 
+    // O ?v= muda junto com a foto, evitando que o navegador mostre a imagem antiga
+    @Mapping(target = "photoUrl", expression =
+            "java(user.getPhotoFileName() == null ? null : \"/user/me/photo?v=\" + user.getPhotoFileName())")
     ResponseUserProfileJson toResponse(UserEntity user);
 
 }

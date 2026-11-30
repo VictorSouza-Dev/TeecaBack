@@ -1,88 +1,153 @@
 package shared.filter;
 
+import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
+import io.quarkus.vertx.http.runtime.filters.Filters;
+import io.quarkus.vertx.http.runtime.security.QuarkusHttpUser;
+import io.vertx.core.http.HttpMethod;
+import io.vertx.core.http.HttpServerRequest;
+import io.vertx.ext.web.RoutingContext;
+import jakarta.enterprise.event.Event;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
-import jakarta.ws.rs.container.ContainerRequestFilter;
+import jakarta.ws.rs.container.ContainerResponseContext;
+import jakarta.ws.rs.container.ContainerResponseFilter;
+import jakarta.ws.rs.container.ResourceInfo;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.ext.Provider;
+import model.bo.AuditLogBO.AccessEvent;
 import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.jboss.logging.Logger;
 
-import java.time.LocalDateTime;
-import java.util.Optional;
+import java.time.Instant;
+import java.util.UUID;
 
+/**
+ * Auditoria automática de todas as requisições HTTP. Trabalha em duas camadas:
+ * <ol>
+ *   <li>Um filtro do Vert.x, que roda antes da autenticação e só publica o registro quando a
+ *       resposta termina. Assim o status é o realmente enviado, inclusive em respostas que nunca
+ *       chegam ao JAX-RS (token inválido, rota inexistente).</li>
+ *   <li>Um {@link ContainerResponseFilter}, que anota qual controller e método atenderam.</li>
+ * </ol>
+ * A gravação é feita de forma assíncrona por {@link model.bo.AuditLogBO}.
+ */
 @Provider
-public class AuditFilter implements ContainerRequestFilter {
+public class AuditFilter implements ContainerResponseFilter {
+
+    private static final Logger LOG = Logger.getLogger(AuditFilter.class);
+
+    private static final String HANDLER_KEY = "teca.audit.handler";
+
+    /** A consulta da própria auditoria não gera novos registros. */
+    private static final String AUDIT_PATH = "/admin/audit-logs";
+    /** Endpoints internos do Quarkus (OpenAPI, Dev UI), que não são da aplicação. */
+    private static final String NON_APPLICATION_PREFIX = "/q/";
+
+    /** Maior que o dos filtros de CORS e de autenticação do Quarkus, para rodar antes deles. */
+    private static final int PRIORITY = 1000;
+
+    /** Convenção (nginx) para o cliente que desconectou antes de receber qualquer resposta. */
+    private static final int CLIENT_CLOSED_REQUEST = 499;
+
+    private record Handler(String controller, String methodName) {
+    }
+
+    @Context
+    ResourceInfo resourceInfo;
 
     @Inject
-    JsonWebToken jwt;
+    CurrentVertxRequest currentRequest;
 
-//    @Inject
-//    AuditBO auditBO;
+    @Inject
+    Event<AccessEvent> accesses;
+
+    void register(@Observes Filters filters) {
+        filters.register(this::track, PRIORITY);
+    }
 
     @Override
-    public void filter(ContainerRequestContext requestContext) {
+    public void filter(ContainerRequestContext request, ContainerResponseContext response) {
+        var resourceClass = resourceInfo.getResourceClass();
+        var resourceMethod = resourceInfo.getResourceMethod();
+        var routing = currentRequest.getCurrent();
 
-        String method = Optional.ofNullable(requestContext.getMethod())
-                .orElse("UNKNOWN")
-                .toUpperCase();
+        if (resourceClass != null && resourceMethod != null && routing != null) {
+            routing.put(HANDLER_KEY, new Handler(resourceClass.getSimpleName(), resourceMethod.getName()));
+        }
+    }
 
-        String path = Optional.ofNullable(requestContext.getUriInfo())
-                .map(uri -> uri.getPath())
-                .orElse("UNKNOWN");
+    private void track(RoutingContext context) {
+        if (isAudited(context.request(), context.normalizedPath())) {
+            var accessedAt = Instant.now();
+            var endpoint = context.normalizedPath();
 
-        if ("GET".equals(method)) {
-            return;
+            context.addEndHandler(result -> publish(context, endpoint, accessedAt, result.succeeded()));
         }
 
-//        AuditLog log = new AuditLog();
-//        log.timestamp = LocalDateTime.now();
-//        log.httpMethod = method;
-//        log.action = traduzirAcao(method, path);
-//        log.userEmail = extractUserEmail();
-//        log.ipAddress = extractIp(requestContext);
-//
-//        log.details = "Rota acessada: " + path;
+        context.next();
+    }
+
+    private static boolean isAudited(HttpServerRequest request, String path) {
+        // O preflight de CORS é disparado pelo navegador, não é uma ação do usuário
+        var preflight = HttpMethod.OPTIONS.equals(request.method())
+                && request.getHeader("Access-Control-Request-Method") != null;
+
+        return !preflight
+                && !path.equals(AUDIT_PATH)
+                && !path.startsWith(AUDIT_PATH + "/")
+                && !path.startsWith(NON_APPLICATION_PREFIX);
+    }
+
+    /** Nunca propaga erros: a auditoria não pode derrubar a requisição, mas toda falha é registrada em log. */
+    private void publish(RoutingContext context, String endpoint, Instant accessedAt, boolean completed) {
+        var httpMethod = context.request().method().name();
 
         try {
-            //auditBO.save(log);
-        } catch (Exception e) {
-            e.printStackTrace();
+            var response = context.response();
+            var status = !completed && !response.headWritten() ? CLIENT_CLOSED_REQUEST : response.getStatusCode();
+            Handler handler = context.get(HANDLER_KEY);
+
+            var access = new AccessEvent(
+                    authenticatedUserId(context),
+                    httpMethod,
+                    handler == null ? null : handler.controller(),
+                    handler == null ? null : handler.methodName(),
+                    endpoint,
+                    status,
+                    accessedAt
+            );
+
+            // A stack trace de uma falha assíncrona já é registrada pelo Quarkus; aqui fica o contexto
+            accesses.fireAsync(access).whenComplete((ignored, failure) -> {
+                if (failure != null)
+                    LOG.errorf("Auditoria não gravada: %s %s (status %d)", httpMethod, endpoint, status);
+            });
+        } catch (RuntimeException ex) {
+            LOG.errorf(ex, "Auditoria não publicada: %s %s", httpMethod, endpoint);
         }
     }
 
-    private String extractUserEmail() {
+    /**
+     * Identificador público do usuário autenticado, lido da identidade que o Quarkus já validou
+     * (assinatura e validade do token, e conta ativa em {@code ActiveUserAugmentor}).
+     * Nulo para acessos anônimos ou com token recusado.
+     */
+    private static UUID authenticatedUserId(RoutingContext context) {
+        if (!(context.user() instanceof QuarkusHttpUser user)
+                || !(user.getSecurityIdentity().getPrincipal() instanceof JsonWebToken jwt)) {
+            return null;
+        }
+
+        String uuid = jwt.getClaim("uuid");
+
+        if (uuid == null) return null;
+
         try {
-            return (jwt != null && jwt.getName() != null)
-                    ? jwt.getName()
-                    : "ANONYMOUS";
-        } catch (Exception e) {
-            return "ANONYMOUS";
+            return UUID.fromString(uuid);
+        } catch (IllegalArgumentException ex) {
+            LOG.warn("Token autenticado com a claim 'uuid' em formato inválido.");
+            return null;
         }
-    }
-
-    private String extractIp(ContainerRequestContext ctx) {
-        String forwarded = ctx.getHeaderString("X-Forwarded-For");
-
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-
-        return Optional.ofNullable(ctx.getHeaderString("X-Real-IP"))
-                .orElse("UNKNOWN");
-    }
-
-    private String traduzirAcao(String method, String path) {
-        if (path == null || "UNKNOWN".equals(path)) {
-            return method + "_UNKNOWN_PATH";
-        }
-
-        String pathFormatado = path.replaceAll("[^a-zA-Z0-9/]", "_")
-                .replace("/", "_")
-                .toUpperCase();
-
-        if (pathFormatado.startsWith("__")) {
-            pathFormatado = pathFormatado.replaceAll("^_+", "_");
-        }
-
-        return method + pathFormatado;
     }
 }

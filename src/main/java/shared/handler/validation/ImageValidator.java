@@ -23,8 +23,9 @@ public class ImageValidator implements ConstraintValidator<ValidImage, FileUploa
 
     @Override
     public boolean isValid(FileUpload fileUpload, ConstraintValidatorContext context) {
+        // A obrigatoriedade é regra do cadastro (ProductValidator): na edição a imagem é opcional
         if(fileUpload == null){
-            return false;
+            return true;
         }
 
         if (fileUpload.size() > maxSize){

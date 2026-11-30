@@ -41,6 +41,9 @@ nb-configuration.xml
 
 # Plugin directory
 /.quarkus/cli/plugins/
+# Fotos de perfil enviadas pelos usuários
+storage/users/
+
 # TLS Certificates
 .certs/
 secrets/
