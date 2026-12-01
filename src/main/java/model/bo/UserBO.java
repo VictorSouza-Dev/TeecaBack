@@ -40,7 +40,7 @@ public class UserBO {
     @Inject
     JwtTokenParser jwtTokenParser;
     @Inject
-    JwtTokenGenerator  jwtTokenGenerator;
+    JwtTokenGenerator jwtTokenGenerator;
     @Inject
     BCryptEncrypter encrypter;
     @Inject
@@ -69,11 +69,7 @@ public class UserBO {
         );
     }
 
-    /**
-     * Cria um administrador. O acesso é restrito a administradores no controller; a checagem aqui
-     * é uma segunda barreira caso o método seja chamado por outro caminho.
-     * Não devolve token: quem cria é outro admin, que não deve receber a sessão do novo usuário.
-     */
+    // Segunda barreira além do @RolesAllowed do controller.
     @Transactional
     public ResponseUserProfileJson addAdmin(RequestRegisterUserJson request) {
 

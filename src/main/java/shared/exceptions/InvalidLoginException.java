@@ -7,7 +7,7 @@ import java.util.List;
 public class InvalidLoginException extends ExceptionBaseProject{
 
     public InvalidLoginException(){
-        super("Email e/ou senha invalidos.");
+        super("Email e/ou senha inválidos.");
     }
 
     @Override

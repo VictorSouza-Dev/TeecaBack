@@ -4,7 +4,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import model.services.ImageProcessingService;
 import model.dto.request.product.RequestProductJson;
-import shared.exceptions.ErrorOnValidationException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,11 +37,6 @@ public class ProductValidator {
             errors.addAll(imageProcessingBO.validate(request.getImage()));
         }
         return errors;
-    }
-
-    public void validateOrThrow(RequestProductJson request, boolean imageRequired) {
-        var errors = validate(request, imageRequired);
-        if (!errors.isEmpty()) throw new ErrorOnValidationException(errors);
     }
 
     public void normalize(RequestProductJson request) {

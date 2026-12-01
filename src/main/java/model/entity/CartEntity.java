@@ -32,7 +32,7 @@ public class CartEntity extends BaseEntity {
 
     public void addProduct(CartProductEntity product) {
         if(product == null){
-            throw new ErrorOnValidationException(List.of("O item nao pode ser nulo"));
+            throw new ErrorOnValidationException(List.of("O item não pode ser nulo"));
         }
         products.add(product);
         product.setCart(this);

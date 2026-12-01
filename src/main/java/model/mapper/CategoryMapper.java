@@ -9,6 +9,6 @@ import org.mapstruct.Mapper;
 @Mapper(componentModel = "jakarta-cdi")
 public interface CategoryMapper {
     CategoryEntity toCategory(RequestCreateCategoryJson request);
-    ResponseCreateCategoryJson toResponseCrete(CategoryEntity category);
+    ResponseCreateCategoryJson toResponseCreate(CategoryEntity category);
     ResponseCategoryJson toResponse(CategoryEntity category);
 }

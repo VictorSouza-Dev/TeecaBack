@@ -16,7 +16,7 @@ public class JwtTokenGenerator {
 
         return Jwt
                 .issuer("meu-sistema")
-                .upn(user.getEmail() != null ? user.getEmail() : "victor@email.com")
+                .upn(user.getEmail())
                 .groups(roleParam)
                 .claim("uuid", user.getPublicId().toString())
                 .expiresIn(sessionDurationSeconds)

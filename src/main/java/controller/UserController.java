@@ -87,10 +87,6 @@ public class UserController {
         return Response.ok(userBO.removePhoto()).build();
     }
 
-    /**
-     * Só um administrador logado cria outro. O primeiro administrador é criado na inicialização
-     * por {@link model.services.AdminBootstrap}, a partir de teca.admin.email / teca.admin.password.
-     */
     @POST
     @Path("/admin/create")
     @RolesAllowed("admin")

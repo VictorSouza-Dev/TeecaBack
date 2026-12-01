@@ -21,10 +21,6 @@ public class ProductDAO {
         em.persist(item);
     }
 
-    public ProductEntity findById(Long id) {
-        return em.find(ProductEntity.class, id);
-    }
-
     public List<ProductEntity> findAll() {
         return em.createQuery("""
             SELECT DISTINCT p FROM ProductEntity p

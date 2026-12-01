@@ -29,7 +29,7 @@ public class ImageValidator implements ConstraintValidator<ValidImage, FileUploa
 
         if (fileUpload.size() > maxSize){
             context.disableDefaultConstraintViolation();
-            context.buildConstraintViolationWithTemplate("A imagem excede o tamanho maximo permitido.")
+            context.buildConstraintViolationWithTemplate("A imagem excede o tamanho máximo permitido.")
                     .addConstraintViolation();
 
             return false;

@@ -18,7 +18,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 public class AuthController {
 
     @Inject
-    AuthBO  authBO;
+    AuthBO authBO;
 
     @Inject
     PasswordResetBO passwordResetBO;

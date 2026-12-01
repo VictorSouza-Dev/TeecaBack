@@ -34,10 +34,6 @@ public class OrderCancellationService {
                 || customerDeadline(order).map(deadline -> Instant.now().isBefore(deadline)).orElse(false);
     }
 
-    public int windowDays() {
-        return windowDays;
-    }
-
     public void cancel(OrderEntity order) {
         returnToStock(order);
         order.cancelPendingPayments();

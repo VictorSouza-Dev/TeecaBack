@@ -42,7 +42,7 @@ public class CategoryBO {
 
         categoryDAO.save(category);
 
-        return categoryMapper.toResponseCrete(category);
+        return categoryMapper.toResponseCreate(category);
     }
 
     public List<ResponseCategoryJson> getAll(){
@@ -52,7 +52,7 @@ public class CategoryBO {
                 .toList();
 
         if(categories.isEmpty())
-            throw  new NotFoundException("Nenhuma categoria encontrada.");
+            throw new NotFoundException("Nenhuma categoria encontrada.");
 
         return categories;
     }

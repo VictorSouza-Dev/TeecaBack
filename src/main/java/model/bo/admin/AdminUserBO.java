@@ -39,7 +39,6 @@ public class AdminUserBO {
                 .toList();
     }
 
-    /** Cria uma conta comum ou de administrador. Não emite token: a sessão continua a de quem criou. */
     @Transactional
     public ResponseAdminUserJson create(RequestAdminCreateUserJson request) {
         var email = request.email().trim();

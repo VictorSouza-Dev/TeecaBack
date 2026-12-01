@@ -24,13 +24,6 @@ public class CartDAO {
         return cart;
     }
 
-    public Optional<CartEntity> findByPublicId(UUID publicId){
-        return  em.createQuery("SELECT c FROM CartEntity c WHERE c.publicId = :publicId", CartEntity.class)
-                .setParameter("publicId", publicId)
-                .getResultStream()
-                .findFirst();
-    }
-
     public Optional<CartEntity> findByPublicIdAndUserId(UUID publicId, long userId){
         return em.createQuery("""
             SELECT DISTINCT c FROM CartEntity c

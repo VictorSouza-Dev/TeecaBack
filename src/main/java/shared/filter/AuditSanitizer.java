@@ -18,14 +18,13 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Remove dados sensíveis do que a auditoria (R5) grava: headers, query string e payload.
+ * Remove dados sensíveis do que a auditoria grava: headers, query string e payload.
  * Tudo o que não puder ser sanitizado com segurança é omitido, nunca gravado em claro.
  */
 final class AuditSanitizer {
 
     static final String MASK = "[REMOVIDO]";
 
-    /** Bytes do corpo capturados para a auditoria; corpos maiores não são gravados. */
     static final int MAX_PAYLOAD_BYTES = 8 * 1024;
 
     private static final int MAX_STORED_LENGTH = 16 * 1024;
@@ -34,11 +33,9 @@ final class AuditSanitizer {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    /** Headers cujo valor é sempre credencial. */
     private static final List<String> SENSITIVE_HEADERS = List.of(
             "authorization", "proxy-authorization", "cookie", "set-cookie");
 
-    /** Trechos que, no nome de um campo, header ou parâmetro, indicam valor sensível. */
     private static final List<String> SENSITIVE_NAME_PARTS = List.of(
             "password", "passwd", "senha", "token", "secret", "credential", "authorization",
             "cookie", "session", "apikey", "privatekey", "cvv", "cardnumber");

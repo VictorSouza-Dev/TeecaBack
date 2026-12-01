@@ -25,10 +25,10 @@ public class AuthBO {
 
         var user = userDAO.getByEmail(loginJson.email());
         if(user == null){
-            throw  new InvalidLoginException();
+            throw new InvalidLoginException();
         }
 
-         boolean passwordIsValid =  encrypter.checkPassword(loginJson.password(), user.getPassword());
+        boolean passwordIsValid = encrypter.checkPassword(loginJson.password(), user.getPassword());
         if(!passwordIsValid){
             throw new InvalidLoginException();
         }

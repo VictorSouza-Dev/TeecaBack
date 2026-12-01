@@ -6,10 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import model.entity.enums.UserRole;
 
-/**
- * Cadastro feito por um administrador, que escolhe o perfil da conta.
- * Separado de {@link RequestRegisterUserJson} de propósito: o cadastro público não pode aceitar "role".
- */
+// Separado do cadastro público, que não pode aceitar o campo "role".
 public record RequestAdminCreateUserJson(
         @NotBlank(message = "O nome não pode ser vazio.")
         @Size(max = 255, message = "O nome deve ter no máximo 255 caracteres.")

@@ -1,82 +1,86 @@
-# code-with-quarkus
+# Teca — Backend
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+API da Teca: catálogo de produtos, favoritos, carrinhos, pedidos com pagamento simulado,
+cupons e painel administrativo com auditoria de acessos. O frontend Angular fica em um
+repositório separado.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## Tecnologias
 
-## Running the application in dev mode
+Java 21, Quarkus, Hibernate ORM com Panache, Flyway, PostgreSQL, JWT e MapStruct.
 
-You can run your application in dev mode that enables live coding using:
+## Funcionalidades
 
-```shell script
-./mvnw quarkus:dev
+- Cadastro, login por cookie `httpOnly` e perfis de usuário e administrador
+- Catálogo com busca, filtro por categoria, ordenação e favoritos
+- Vários carrinhos por usuário
+- Checkout com frete, cupom de desconto e controle de estoque
+- Pagamento simulado (PIX, cartão de crédito e boleto), cancelamento e estorno
+- Painel administrativo: produtos, categorias, usuários, carrinhos, pedidos, cupons e auditoria
+
+## Estrutura
+
+| Pacote       | Responsabilidade                                     |
+| ------------ | ---------------------------------------------------- |
+| `controller` | Rotas HTTP                                           |
+| `model.bo`   | Regras de negócio                                    |
+| `model.dao`  | Consultas ao banco                                   |
+| `model.entity` | Entidades JPA                                      |
+| `model.dto`  | Objetos de entrada e saída da API                    |
+| `shared`     | Tratamento de erros, filtros, auditoria e validações |
+
+## Como executar
+
+### Pré-requisitos
+
+- JDK 21
+- PostgreSQL em `localhost:5432`, com um banco chamado `AAAA`
+
+Usuário e senha do banco ficam em `src/main/resources/application.properties`.
+
+### Chaves do JWT
+
+O backend lê `secrets/privateKey.pem` e `secrets/publicKey.pem`, que não são versionadas.
+Se não existirem, gere-as na raiz deste projeto:
+
+```bash
+mkdir secrets
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/privateKey.pem
+openssl rsa -pubout -in secrets/privateKey.pem -out secrets/publicKey.pem
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+### Execução (porta 8080)
 
-## Packaging and running the application
+Na **primeira execução com o banco vazio**, o Hibernate precisa criar as tabelas que as migrations
+do Flyway não criam:
 
-The application can be packaged using:
-
-```shell script
-./mvnw package
+```powershell
+.\mvnw.cmd quarkus:dev "-Dquarkus.hibernate-orm.schema-management.strategy=update"
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+Nas execuções seguintes:
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
-
-If you want to build an _über-jar_, execute the following command:
-
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
+```powershell
+.\mvnw.cmd quarkus:dev
 ```
 
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
+No Linux ou macOS, use `./mvnw` no lugar de `.\mvnw.cmd`.
 
-## Creating a native executable
+## Contas para demonstração
 
-You can create a native executable using:
+Criadas automaticamente no modo de desenvolvimento:
 
-```shell script
-./mvnw package -Dnative
-```
+| Perfil        | E-mail            | Senha      |
+| ------------- | ----------------- | ---------- |
+| Administrador | `admin@gmail.com` | `12345678` |
+| Usuário       | `teste@gmail.com` | `123456`   |
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+O administrador só é criado se ainda não existir nenhum no banco.
 
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
-```
+## Limitações conhecidas
 
-You can then execute your native executable with: `./target/code-with-quarkus-1.0.0-SNAPSHOT-runner`
-
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
-
-## Related Guides
-
-- REST ([guide](https://quarkus.io/guides/rest)): Build RESTful web services and APIs using Jakarta REST (formerly JAX-RS)
-- Hibernate Validator ([guide](https://quarkus.io/guides/validation)): Bean validation using Hibernate Validator and Jakarta Validation annotations
-- SmallRye OpenAPI ([guide](https://quarkus.io/guides/openapi-swaggerui)): Generate OpenAPI schemas and serve Swagger UI for REST API documentation
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplified JPA/Hibernate data access layer with active record and repository patterns
-- SmallRye JWT ([guide](https://quarkus.io/guides/security-jwt)): Secure your applications with JSON Web Token
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
-
-## Provided Code
-
-### Hibernate ORM
-
-Create your first JPA entity
-
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
-
-
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
-
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+- Os pagamentos são apenas simulados.
+- A recuperação de senha não envia e-mail: o envio ainda não está configurado.
+- O backend ainda não tem testes automatizados.
+- O cookie de sessão usa `secure=false`, adequado apenas para execução local em HTTP.
+- A auditoria grava o IP da conexão. Atrás de um proxy reverso confiável, é preciso habilitar
+  `quarkus.http.proxy.proxy-address-forwarding` e restringir `quarkus.http.proxy.trusted-proxies`.
