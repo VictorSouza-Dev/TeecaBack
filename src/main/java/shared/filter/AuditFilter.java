@@ -27,25 +27,17 @@ import java.util.UUID;
 public class AuditFilter implements ContainerResponseFilter {
 
     private static final Logger LOG = Logger.getLogger(AuditFilter.class);
-
     private static final String HANDLER_KEY = "teca.audit.handler";
-
     private static final String AUDIT_PATH = "/admin/audit-logs";
     private static final String NON_APPLICATION_PREFIX = "/q/";
-
     private static final int PRIORITY = 1000;
-
     private static final int CLIENT_CLOSED_REQUEST = 499;
-
-    private record Handler(String controller, String methodName) {
-    }
+    private record Handler(String controller, String methodName) { }
 
     @Context
     ResourceInfo resourceInfo;
-
     @Inject
     CurrentVertxRequest currentRequest;
-
     @Inject
     Event<AccessEvent> accesses;
 
@@ -118,11 +110,6 @@ public class AuditFilter implements ContainerResponseFilter {
         }
     }
 
-    /**
-     * IP de quem abriu a conexão. Headers como X-Forwarded-For só são considerados quando o Quarkus
-     * está configurado para isso (quarkus.http.proxy.*), e então o Vert.x já os aplica aqui;
-     * o valor enviado pelo cliente nunca é lido diretamente.
-     */
     private static String clientIp(HttpServerRequest request) {
         var address = request.remoteAddress();
 

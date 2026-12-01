@@ -26,6 +26,13 @@ public class UserDAO {
         return result > 0;
     }
 
+    public boolean existsByEmailIgnoreCase(String email) {
+        return em.createQuery(
+                        "SELECT COUNT(u) FROM UserEntity u WHERE LOWER(u.email) = LOWER(:email)", Long.class)
+                .setParameter("email", email)
+                .getSingleResult() > 0;
+    }
+
     public UserEntity getByEmail(String email){
 
         var query = "SELECT u FROM UserEntity u WHERE u.email = :email";

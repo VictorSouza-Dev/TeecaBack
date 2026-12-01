@@ -1,6 +1,7 @@
 package controller;
 
 import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -86,15 +87,20 @@ public class UserController {
         return Response.ok(userBO.removePhoto()).build();
     }
 
+    /**
+     * Só um administrador logado cria outro. O primeiro administrador é criado na inicialização
+     * por {@link model.services.AdminBootstrap}, a partir de teca.admin.email / teca.admin.password.
+     */
     @POST
     @Path("/admin/create")
+    @RolesAllowed("admin")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response createAdmin(
-            @Valid RequestRegisterUserJson request
+            @NotNull @Valid RequestRegisterUserJson request
     ){
         var response = userBO.addAdmin(request);
 
-        return Response.status(200).entity(response).build();
+        return Response.status(Response.Status.CREATED).entity(response).build();
     }
 }

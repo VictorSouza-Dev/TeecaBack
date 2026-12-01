@@ -45,6 +45,10 @@ public class AuditLogDAO {
         em.persist(log);
     }
 
+    public int deleteAll() {
+        return em.createQuery("DELETE FROM AuditLogEntity").executeUpdate();
+    }
+
     public List<AuditLogEntity> find(Criteria criteria, boolean oldestFirst, int offset, int limit) {
         var where = where(criteria);
         var direction = oldestFirst ? "ASC" : "DESC";

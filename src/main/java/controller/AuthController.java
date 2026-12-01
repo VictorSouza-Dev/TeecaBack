@@ -12,6 +12,7 @@ import model.bo.PasswordResetBO;
 import model.dto.request.auth.RequestForgotPasswordJson;
 import model.dto.request.auth.RequestLoginJson;
 import model.dto.request.auth.RequestResetPasswordJson;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @Path("/auth")
 public class AuthController {
@@ -21,6 +22,9 @@ public class AuthController {
 
     @Inject
     PasswordResetBO passwordResetBO;
+
+    @ConfigProperty(name = "teca.auth.session-duration-seconds")
+    int sessionDurationSeconds;
 
     @POST
     @Path("/forgot-password")
@@ -49,15 +53,15 @@ public class AuthController {
         var result = authBO.login(requestLoginJson);
 
         NewCookie cookie = new NewCookie.Builder("access_token")
-                .value(result.tokens().getAccessToken())
+                .value(result.accessToken())
                 .httpOnly(true)
                 .secure(false)
                 .sameSite(NewCookie.SameSite.STRICT)
                 .path("/")
-                .maxAge(3600)
+                .maxAge(sessionDurationSeconds)
                 .build();
 
-        return Response.ok(result).cookie(cookie).build();
+        return Response.ok(result.profile()).cookie(cookie).build();
     }
 
     @POST

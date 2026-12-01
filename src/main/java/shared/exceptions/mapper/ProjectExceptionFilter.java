@@ -9,7 +9,6 @@ import jakarta.ws.rs.ext.Provider;
 import shared.ResponseErrorJson;
 import shared.exceptions.ExceptionBaseProject;
 
-/** Exceções de negócio: cada uma define o status e as mensagens que o cliente pode ver. */
 @Provider
 public class ProjectExceptionFilter implements ExceptionMapper<ExceptionBaseProject> {
 
@@ -23,7 +22,6 @@ public class ProjectExceptionFilter implements ExceptionMapper<ExceptionBaseProj
     public Response toResponse(ExceptionBaseProject exceptionBaseProject) {
         var status = exceptionBaseProject.getStatusCode();
 
-        // Falhas internas previstas (ex.: gravar imagem) mantêm a mensagem própria, mas ficam no log.
         if (status >= Response.Status.INTERNAL_SERVER_ERROR.getStatusCode())
             ErrorResponses.logUnexpected(exceptionBaseProject, request, uriInfo);
 

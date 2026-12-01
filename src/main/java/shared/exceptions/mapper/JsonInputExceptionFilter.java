@@ -9,10 +9,6 @@ import shared.ResponseErrorJson;
 
 import java.util.List;
 
-/**
- * Corpo JSON com tipo incompatível (texto no lugar de número, UUID inválido, enum desconhecido).
- * Substitui o mapper do Quarkus, que devolve o valor enviado e detalhes do parser.
- */
 @Provider
 public class JsonInputExceptionFilter implements ExceptionMapper<MismatchedInputException> {
 

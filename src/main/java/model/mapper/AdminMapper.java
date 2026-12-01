@@ -26,7 +26,7 @@ import java.util.Comparator;
 import java.util.List;
 
 @Mapper(componentModel = "jakarta-cdi", uses = OrderMapper.class, imports = PaymentEntity.class)
-public interface AdminMapper {
+public interface    AdminMapper {
 
     @Mapping(target = "owner", source = "user")
     @Mapping(target = "totalItems", expression = "java(order.totalItems())")

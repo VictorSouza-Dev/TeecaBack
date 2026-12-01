@@ -43,12 +43,10 @@ final class AuditSanitizer {
             "password", "passwd", "senha", "token", "secret", "credential", "authorization",
             "cookie", "session", "apikey", "privatekey", "cvv", "cardnumber");
 
-    private static final Pattern JWT = Pattern.compile(
-            "eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*");
+    private static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*");
     private static final Pattern BEARER = Pattern.compile("(?i)\\b(bearer|basic)\\s+[A-Za-z0-9._~+/=-]+");
 
-    private AuditSanitizer() {
-    }
+    private AuditSanitizer() {}
 
     static boolean isSensitiveName(String name) {
         if (name == null) return false;
@@ -66,7 +64,6 @@ final class AuditSanitizer {
         return BEARER.matcher(masked).replaceAll("$1 " + MASK);
     }
 
-    /** Headers como objeto JSON; valores de headers sensíveis são substituídos por {@link #MASK}. */
     static String headers(MultiMap headers) {
         var result = new LinkedHashMap<String, String>();
 
@@ -101,17 +98,12 @@ final class AuditSanitizer {
         return limit(maskSecrets(value), MAX_HEADER_VALUE_LENGTH);
     }
 
-    /** Query string (sem o "?") com os valores de parâmetros sensíveis substituídos. */
     static String queryString(String query) {
         if (query == null || query.isEmpty()) return null;
 
         return maskSecrets(formEncoded(query));
     }
 
-    /**
-     * Payload de texto para gravação. JSON e formulários são mascarados campo a campo;
-     * conteúdo que não pode ser interpretado com segurança é omitido.
-     */
     static String payload(byte[] body, long totalBytes, boolean overflow, String contentType) {
         if (totalBytes == 0) return null;
 
@@ -141,7 +133,6 @@ final class AuditSanitizer {
         return omitted(contentType, totalBytes);
     }
 
-    /** Descrição gravada no lugar de corpos que não são texto (multipart, imagens, binários). */
     static String omitted(String contentType, long bytes) {
         var type = contentType == null || contentType.isBlank() ? "tipo desconhecido" : mediaType(contentType);
 

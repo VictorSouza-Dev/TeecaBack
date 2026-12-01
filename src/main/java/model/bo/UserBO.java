@@ -69,12 +69,15 @@ public class UserBO {
         );
     }
 
+    /**
+     * Cria um administrador. O acesso é restrito a administradores no controller; a checagem aqui
+     * é uma segunda barreira caso o método seja chamado por outro caminho.
+     * Não devolve token: quem cria é outro admin, que não deve receber a sessão do novo usuário.
+     */
     @Transactional
-    public ResponseRegisteredUserJson addAdmin(RequestRegisterUserJson request) {
+    public ResponseUserProfileJson addAdmin(RequestRegisterUserJson request) {
 
-        boolean adminAlreadyExists = userDAO.existsByRole(UserRole.ADMIN);
-
-        if (adminAlreadyExists && !securityIdentity.hasRole(UserRole.ADMIN.name().toLowerCase())) {
+        if (!securityIdentity.hasRole(UserRole.ADMIN.name().toLowerCase())) {
             throw new ForbiddenException("Apenas administradores podem criar novos administradores.");
         }
 
@@ -91,10 +94,7 @@ public class UserBO {
 
         userDAO.save(user);
 
-        return new ResponseRegisteredUserJson(
-                user.getName(),
-                new ResponsesTokensJson(jwtTokenGenerator.generateJwtToken(user))
-        );
+        return userMapper.toResponse(user);
     }
 
     public ResponseUserProfileJson getUserProfile() {

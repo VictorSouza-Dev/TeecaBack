@@ -5,10 +5,6 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.jboss.resteasy.reactive.RestQuery;
 
-/*
- * Todos os filtros são opcionais: cada padrão aceita vazio e espaços nas pontas, que o
- * AdminAuditLogBO descarta. Intervalos (página, tamanho, datas) continuam conferidos no BO.
- */
 @Data
 public class RequestAuditLogFilterJson {
 

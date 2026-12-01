@@ -1,3 +1,4 @@
 package model.dto.response.auth;
 
-public record ResponseLogin(String name, String email, String role, ResponsesTokensJson tokens) { }
+/** Corpo da resposta do login. O token não entra aqui: vai somente no cookie httpOnly. */
+public record ResponseLogin(String name, String email, String role) { }

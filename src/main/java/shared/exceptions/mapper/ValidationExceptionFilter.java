@@ -16,11 +16,6 @@ import shared.ResponseErrorJson;
 import java.util.Comparator;
 import java.util.Objects;
 
-/**
- * Bean Validation (@Valid nos endpoints): substitui o formato padrão do Quarkus
- * ({@code title}/{@code violations}) pelo {@link ResponseErrorJson} do projeto.
- * Os valores enviados não são devolvidos, só o nome do campo e a mensagem.
- */
 @Provider
 public class ValidationExceptionFilter implements ExceptionMapper<ConstraintViolationException> {
 
@@ -36,7 +31,6 @@ public class ValidationExceptionFilter implements ExceptionMapper<ConstraintViol
     public Response toResponse(ConstraintViolationException exception) {
         var violations = exception.getConstraintViolations();
 
-        // Violação no retorno de um método é defeito do servidor, não do cliente.
         if (violations == null || violations.isEmpty()
                 || violations.stream().anyMatch(ValidationExceptionFilter::isReturnValue)) {
             return ErrorResponses.unexpected(exception, request, uriInfo);
@@ -62,11 +56,6 @@ public class ValidationExceptionFilter implements ExceptionMapper<ConstraintViol
         return false;
     }
 
-    /**
-     * Caminho do campo dentro do DTO, sem o método e o parâmetro do endpoint:
-     * {@code login.requestLoginJson.email} vira {@code email};
-     * {@code addCart.request.products[0].<list element>} vira {@code products[0]}.
-     */
     private static String field(ConstraintViolation<?> violation) {
         var field = new StringBuilder();
 

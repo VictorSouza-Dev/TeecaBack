@@ -36,8 +36,7 @@ public class ProductBO {
     @Inject ImageProcessingService imageProcessingBO;
     @Inject ProductMapper productMapper;
     @Inject ProductValidator validator;
-    @Inject
-    CategoryDAO categoryDAO;
+    @Inject CategoryDAO categoryDAO;
     @Inject CartDAO cartDao;
     @Inject RentalDAO rentalDAO;
     @Inject OrderDAO orderDAO;

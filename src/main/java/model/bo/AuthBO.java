@@ -4,8 +4,8 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import model.dao.UserDAO;
 import model.dto.request.auth.RequestLoginJson;
+import model.dto.response.auth.LoginResult;
 import model.dto.response.auth.ResponseLogin;
-import model.dto.response.auth.ResponsesTokensJson;
 import model.security.cryptography.BCryptEncrypter;
 import model.security.token.JwtTokenGenerator;
 import shared.exceptions.ForbiddenException;
@@ -21,7 +21,7 @@ public class AuthBO {
     @Inject
     BCryptEncrypter encrypter;
 
-    public ResponseLogin login(RequestLoginJson loginJson) {
+    public LoginResult login(RequestLoginJson loginJson) {
 
         var user = userDAO.getByEmail(loginJson.email());
         if(user == null){
@@ -39,11 +39,12 @@ public class AuthBO {
 
         var token = jwtTokenGenerator.generateJwtToken(user);
 
-        return new ResponseLogin(
+        var profile = new ResponseLogin(
                 user.getName(),
                 user.getEmail(),
-                user.getRole().name(),
-                new ResponsesTokensJson(token)
+                user.getRole().name()
         );
+
+        return new LoginResult(profile, token);
     }
 }

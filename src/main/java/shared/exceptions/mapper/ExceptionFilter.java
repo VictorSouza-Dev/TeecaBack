@@ -8,11 +8,6 @@ import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 
-/**
- * Captura global (R19): toda exceção sem mapper mais específico termina aqui.
- * Erros HTTP 4xx do próprio JAX-RS viram uma mensagem por status; o resto é tratado
- * como erro inesperado (500 genérico, detalhes só no log).
- */
 @Provider
 public class ExceptionFilter implements ExceptionMapper<Throwable> {
 

@@ -5,10 +5,13 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import model.dao.AuditLogDAO;
 import model.dto.request.audit.RequestAuditLogFilterJson;
+import model.dto.response.admin.ResponseAuditClearJson;
 import model.dto.response.admin.ResponseAuditLogPageJson;
 import model.dto.response.admin.ResponseAuditStatusCountJson;
 import model.dto.response.admin.ResponseAuditSummaryJson;
 import model.mapper.AdminMapper;
+import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.jboss.logging.Logger;
 import shared.exceptions.ErrorOnValidationException;
 
 import java.time.Instant;
@@ -22,6 +25,7 @@ import java.util.regex.Pattern;
 @RequestScoped
 public class AdminAuditLogBO {
 
+    private static final Logger LOG = Logger.getLogger(AdminAuditLogBO.class);
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 100;
     private static final Pattern STATUS_CODE = Pattern.compile("[1-5]\\d{2}");
@@ -31,6 +35,16 @@ public class AdminAuditLogBO {
 
     @Inject AuditLogDAO auditLogDAO;
     @Inject AdminMapper adminMapper;
+    @Inject JsonWebToken jwt;
+
+    @Transactional
+    public ResponseAuditClearJson clear() {
+        var deleted = auditLogDAO.deleteAll();
+
+        LOG.warnf("Auditoria apagada pelo usuário %s: %d registro(s).", jwt.<String>getClaim("uuid"), deleted);
+
+        return new ResponseAuditClearJson(deleted);
+    }
 
     @Transactional
     public ResponseAuditLogPageJson findPage(RequestAuditLogFilterJson filter) {

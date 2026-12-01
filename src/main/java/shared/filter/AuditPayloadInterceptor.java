@@ -12,11 +12,6 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-/**
- * Copia, para a auditoria (R5), até {@link AuditSanitizer#MAX_PAYLOAD_BYTES} do corpo textual
- * enquanto ele é lido pela aplicação. O corpo entregue ao endpoint não é alterado.
- * Multipart e binários não passam por aqui: o {@link AuditFilter} grava apenas uma descrição deles.
- */
 @Provider
 public class AuditPayloadInterceptor implements ReaderInterceptor {
 
@@ -80,7 +75,6 @@ public class AuditPayloadInterceptor implements ReaderInterceptor {
             return false;
         }
 
-        /** O leitor pode parar antes do fim; lê o restante (até o limite) só para saber se coube. */
         void drainUpToLimit() {
             if (overflow) return;
 
@@ -88,10 +82,8 @@ public class AuditPayloadInterceptor implements ReaderInterceptor {
                 var buffer = new byte[1024];
 
                 while (!overflow && read(buffer, 0, buffer.length) > 0) {
-                    // apenas contabiliza
                 }
             } catch (IOException ignored) {
-                // corpo já consumido ou conexão encerrada: grava o que foi capturado
             }
         }
 

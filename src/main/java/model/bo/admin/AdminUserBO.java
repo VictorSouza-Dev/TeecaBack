@@ -6,10 +6,12 @@ import jakarta.transaction.Transactional;
 import model.dao.CartDAO;
 import model.dao.FavoriteDAO;
 import model.dao.UserDAO;
+import model.dto.request.user.RequestAdminCreateUserJson;
 import model.dto.response.admin.ResponseAdminUserDetailJson;
 import model.dto.response.admin.ResponseAdminUserJson;
 import model.entity.UserEntity;
 import model.mapper.AdminMapper;
+import model.security.cryptography.BCryptEncrypter;
 import model.security.token.JwtTokenParser;
 import shared.exceptions.ErrorOnValidationException;
 import shared.exceptions.NotFoundException;
@@ -25,6 +27,7 @@ public class AdminUserBO {
     @Inject FavoriteDAO favoriteDAO;
     @Inject AdminMapper adminMapper;
     @Inject JwtTokenParser token;
+    @Inject BCryptEncrypter encrypter;
 
     @Transactional
     public List<ResponseAdminUserJson> findAll() {
@@ -34,6 +37,25 @@ public class AdminUserBO {
                 .stream()
                 .map(user -> adminMapper.toUser(user, cartCounts.getOrDefault(user.getId(), 0L)))
                 .toList();
+    }
+
+    /** Cria uma conta comum ou de administrador. Não emite token: a sessão continua a de quem criou. */
+    @Transactional
+    public ResponseAdminUserJson create(RequestAdminCreateUserJson request) {
+        var email = request.email().trim();
+
+        if (userDAO.existsByEmailIgnoreCase(email))
+            throw new ErrorOnValidationException(List.of("E-mail já cadastrado no sistema."));
+
+        var user = new UserEntity();
+        user.setName(request.name().trim());
+        user.setEmail(email);
+        user.setPassword(encrypter.hashPassword(request.password()));
+        user.setRole(request.role());
+
+        userDAO.save(user);
+
+        return adminMapper.toUser(user, 0L);
     }
 
     @Transactional
