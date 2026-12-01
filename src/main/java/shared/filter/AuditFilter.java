@@ -52,6 +52,7 @@ public class AuditFilter implements ContainerResponseFilter {
         var routing = currentRequest.getCurrent();
 
         if (resourceClass != null && resourceMethod != null && routing != null) {
+
             routing.put(HANDLER_KEY, new Handler(resourceClass.getSimpleName(), resourceMethod.getName()));
         }
     }

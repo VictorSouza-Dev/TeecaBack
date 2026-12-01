@@ -17,10 +17,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * Remove dados sensíveis do que a auditoria grava: headers, query string e payload.
- * Tudo o que não puder ser sanitizado com segurança é omitido, nunca gravado em claro.
- */
 final class AuditSanitizer {
 
     static final String MASK = "[REMOVIDO]";
