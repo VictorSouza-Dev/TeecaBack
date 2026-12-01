@@ -6,7 +6,7 @@ import model.entity.CartEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "jakarta-cdi")
+@Mapper(componentModel = "jakarta-cdi", uses = ProductMapper.class)
 public interface CartMapper {
     ResponseCartJson toResponse(CartEntity cart);
 

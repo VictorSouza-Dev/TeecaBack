@@ -1,6 +1,6 @@
 package model.dto.response.cart;
 
-import model.dto.response.cartProduct.ResponseCartProductJson;
+import model.dto.response.cart.ResponseCartProductJson;
 import java.util.List;
 import java.util.UUID;
 

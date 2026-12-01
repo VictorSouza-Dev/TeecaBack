@@ -7,7 +7,6 @@ import jakarta.transaction.Transactional;
 import model.entity.RentalEntity;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @RequestScoped
@@ -58,5 +57,12 @@ public class RentalDAO {
             """, RentalEntity.class)
                 .setParameter("userPublicId", userPublicId)
                 .getResultList();
+    }
+
+    public long countByProductId(long productId) {
+        return em.createQuery(
+                        "SELECT COUNT(rp) FROM RentalProductEntity rp WHERE rp.product.id = :productId", Long.class)
+                .setParameter("productId", productId)
+                .getSingleResult();
     }
 }

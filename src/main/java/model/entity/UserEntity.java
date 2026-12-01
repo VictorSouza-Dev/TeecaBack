@@ -1,14 +1,10 @@
 package model.entity;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 import model.entity.base.BaseEntity;
 import model.entity.enums.UserRole;
-
-import java.util.UUID;
 
 @Entity
 @Table(
@@ -30,6 +26,8 @@ public class UserEntity extends BaseEntity {
     private String password;
 
     private String phone;
+
+    private String photoFileName;
 
     private boolean active = true;
 

@@ -19,11 +19,10 @@ public class ProductController {
     @Inject
     ProductBO itemBO;
 
-
     @POST
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     @Produces(MediaType.APPLICATION_JSON)
-    //@RolesAllowed("admin")
+    @RolesAllowed("admin")
     public Response add(
             @BeanParam @Valid RequestProductJson request
     ) {
@@ -46,6 +45,7 @@ public class ProductController {
     }
 
     @PUT
+    @RolesAllowed("admin")
     @Path("/{id}")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     public Response update(

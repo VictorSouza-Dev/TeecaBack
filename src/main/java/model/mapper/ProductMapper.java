@@ -7,15 +7,17 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-@Mapper(componentModel = "jakarta-cdi")
+@Mapper(componentModel = "jakarta-cdi", uses = CategoryMapper.class)
 public interface ProductMapper {
     ResponseShortProductJson toResponseShort(ProductEntity product);
 
+    @Mapping(target = "categories", ignore = true)
     ProductEntity toProduct(RequestProductJson product);
 
     @Mapping(target = "imageUrl", expression = "java(\"/imageitem/\" + product.getPublicId())")
     ResponseProductJson toResponse(ProductEntity product);
 
+    @Mapping(target = "categories", ignore = true)
     void update(
             RequestProductJson request,
             @MappingTarget ProductEntity product
